@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="description" content="Aplikasi Analisis Butir Soal Otomatis - Validitas, Reliabilitas, Kesukaran, Daya Beda & Efektivitas Pengecoh (Siap Vercel & Offline)">
+    <title>Aplikasi Analisis Butir Soal Otomatis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Fallback CSS lengkap agar tetap rapi 100% saat offline tanpa Tailwind CDN */
+        *, *::before, *::after { box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; color: #0f172a; margin: 0; }
+        .tab-active { border-bottom: 3px solid #2563eb; color: #1d4ed8; font-weight: 700; }
+        .tab-inactive { border-bottom: 3px solid transparent; color: #64748b; font-weight: 500; }
+        .tab-inactive:hover { color: #0f172a; }
+        table { border-collapse: collapse; width: 100%; }
+        button { cursor: pointer; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 transition-all"></div>
+
+    <!-- Header Utama -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+                    ABS
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Analisis Butir Soal Enterprise</h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">5 Komponen &amp; Auto-Sheet</span>
+                        <span id="offlineStatusBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">Siap Offline &amp; Vercel</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Validitas, Reliabilitas, Kesukaran, Daya Beda &amp; Efektivitas Pengecoh</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnInstallPwa" onclick="triggerPwaInstall()" class="hidden px-3 py-2 text-xs font-bold rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+                    Pasang Aplikasi Offline
+                </button>
+                <button type="button" onclick="downloadTemplateExcel()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+                    Unduh Template Excel
+                </button>
+                <button type="button" onclick="loadSampleData()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+                    Muat Contoh 40 Soal
+                </button>
+                <button type="button" id="btnExportExcel" onclick="exportExcelReport()" class="hidden px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
+                    Ekspor Excel (5 Sheet)
+                </button>
+                <button type="button" id="btnExportWord" onclick="exportWordReport()" class="hidden px-3.5 py-2 text-xs font-bold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
+                    Unduh Word (.doc) + Daftar Isi
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+        <!-- Area Unggah File Excel -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+                <div onclick="document.getElementById('excelFileInput').click()" class="flex-1 cursor-pointer border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/40 hover:bg-blue-50 rounded-2xl p-5 transition flex flex-col sm:flex-row items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 font-bold text-xl shadow-sm">
+                        +
+                    </div>
+                    <div class="text-center sm:text-left">
+                        <p class="text-sm font-bold text-slate-900">Klik di Sini untuk Unggah File Excel Jawaban Siswa (.xlsx / .xls / .csv)</p>
+                        <p id="uploadedFileStatus" class="text-xs text-slate-600 mt-0.5">Mendukung format kolom <span class="font-semibold text-blue-700">Waktu | Nama | Kelas | Mapel | Ujian | Guru | Nilai | J1..Jn</span> maupun mode offline penuh.</p>
+                    </div>
+                    <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFilesUpload(event)">
+                </div>
+
+                <div class="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                    <div class="flex items-center justify-between gap-3">
+                        <label for="kkmInput" class="text-xs font-semibold text-slate-700">KKM Nilai:</label>
+                        <input id="kkmInput" type="number" value="75" min="0" max="100" onchange="recalculateCurrent()" class="w-20 px-2.5 py-1 text-xs font-bold text-center border border-slate-300 rounded-lg bg-white">
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <label for="schoolInput" class="text-xs font-semibold text-slate-700">Nama Sekolah:</label>
+                        <input id="schoolInput" type="text" placeholder="SMP/SMA Negeri..." onchange="updateSchoolName(this.value)" class="w-36 px-2.5 py-1 text-xs border border-slate-300 rounded-lg bg-white">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Baris Tab Mata Pelajaran / Sheet yang Diunggah -->
+            <div id="subjectTabsContainer" class="hidden mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-500 mr-1">Sheet / Mapel:</span>
+                    <div id="subjectTabsList" class="flex flex-wrap gap-2"></div>
+                </div>
+                <button type="button" onclick="clearSavedOfflineData()" class="text-[11px] font-semibold text-rose-600 hover:underline">
+                    Hapus Cache Data Tersimpan
+                </button>
+            </div>
+        </section>
+
+        <!-- Empty State -->
+        <section id="emptyState" class="bg-white rounded-2xl border border-slate-200 p-10 text-center shadow-sm">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-2xl font-extrabold mb-3">
+                XLS
+            </div>
+            <h2 class="text-base font-bold text-slate-800">Belum Ada Data Analisis Dimuat</h2>
+            <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">Unggah file Excel hasil jawaban siswa Anda di kotak biru di atas atau klik tombol <b>Muat Contoh 40 Soal</b>. Seluruh pemrosesan dilakukan 100% di browser perangkat Anda (aman &amp; bisa digunakan offline).</p>
+        </section>
+
+        <!-- Dashboard Hasil Analisis -->
+        <div id="dashboardContainer" class="hidden space-y-6">
+
+            <!-- Identitas Mapel Aktif -->
+            <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-blue-300 font-semibold">
+                        <span id="metaKelas">Kelas: -</span>
+                        <span>&bull;</span>
+                        <span id="metaExam">Ujian: -</span>
+                    </div>
+                    <h2 id="metaMapel" class="text-lg sm:text-xl font-extrabold mt-0.5">MATA PELAJARAN</h2>
+                    <p id="metaGuru" class="text-xs text-slate-300 mt-0.5">Guru: -</p>
+                </div>
+                <div class="flex flex-wrap gap-3 text-xs">
+                    <div class="bg-white/10 px-3.5 py-2 rounded-xl border border-white/10">
+                        <div class="text-slate-300">Peserta Didik</div>
+                        <div id="metaSiswaCount" class="text-base font-extrabold text-white">0 Siswa</div>
+                    </div>
+                    <div class="bg-white/10 px-3.5 py-2 rounded-xl border border-white/10">
+                        <div class="text-slate-300">Jumlah Butir</div>
+                        <div id="metaSoalCount" class="text-base font-extrabold text-white">0 Soal</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Kartu Ringkasan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500">Reliabilitas Tes (Alpha)</div>
+                    <div id="cardRelValue" class="text-2xl font-extrabold text-slate-900 mt-1">0.00</div>
+                    <div id="cardRelLabel" class="text-xs font-semibold text-blue-600 mt-1">-</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500">Kualitas Butir Diterima</div>
+                    <div id="cardRecCount" class="text-2xl font-extrabold text-emerald-600 mt-1">0 / 0</div>
+                    <div id="cardRecSub" class="text-xs text-slate-500 mt-1">0 Revisi &bull; 0 Ditolak</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500">Rata-Rata Nilai Siswa</div>
+                    <div id="cardAvgGrade" class="text-2xl font-extrabold text-slate-900 mt-1">0.0</div>
+                    <div id="cardMinMax" class="text-xs text-slate-500 mt-1">Tertinggi: 0 &bull; Terendah: 0</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500">Ketuntasan Belajar (KKM)</div>
+                    <div id="cardPassPct" class="text-2xl font-extrabold text-indigo-600 mt-1">0%</div>
+                    <div id="cardPassCount" class="text-xs text-slate-500 mt-1">0 dari 0 siswa tuntas</div>
+                </div>
+            </div>
+
+            <!-- Navigasi 5 Tab / Sheet -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="border-b border-slate-200 px-4 flex overflow-x-auto gap-5 bg-slate-50/70">
+                    <button type="button" id="tabBtn1" onclick="switchTab(1)" class="py-3.5 text-xs sm:text-sm whitespace-nowrap tab-active">
+                        1. Kesukaran, Daya Beda &amp; Validitas
+                    </button>
+                    <button type="button" id="tabBtn2" onclick="switchTab(2)" class="py-3.5 text-xs sm:text-sm whitespace-nowrap tab-inactive">
+                        2. Efektivitas Pengecoh (Distraktor)
+                    </button>
+                    <button type="button" id="tabBtn3" onclick="switchTab(3)" class="py-3.5 text-xs sm:text-sm whitespace-nowrap tab-inactive">
+                        3. Rekap Nilai &amp; Peringkat Siswa
+                    </button>
+                    <button type="button" id="tabBtn4" onclick="switchTab(4)" class="py-3.5 text-xs sm:text-sm whitespace-nowrap tab-inactive">
+                        4. Matriks Jawaban &amp; Edit Kunci
+                    </button>
+                    <button type="button" id="tabBtn5" onclick="switchTab(5)" class="py-3.5 text-xs sm:text-sm whitespace-nowrap tab-inactive">
+                        5. Langkah &amp; Rincian Perhitungan
+                    </button>
+                </div>
+
+                <!-- TAB 1: Kesukaran, Daya Beda & Validitas -->
+                <div id="tabPanel1" class="p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <input id="searchItemInput" type="text" placeholder="Cari nomor soal atau kunci..." oninput="renderTab1()" class="w-full sm:w-64 px-3 py-2 text-xs border border-slate-300 rounded-xl">
+                        <select id="filterRecSelect" onchange="renderTab1()" class="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white">
+                            <option value="ALL">Semua Rekomendasi</option>
+                            <option value="DITERIMA">Diterima</option>
+                            <option value="REVISI">Revisi</option>
+                            <option value="DITOLAK">Ditolak</option>
+                        </select>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3 text-center">No</th>
+                                    <th class="p-3 text-center">Kunci</th>
+                                    <th class="p-3 text-center">Bobot</th>
+                                    <th class="p-3 text-center">Benar</th>
+                                    <th class="p-3 text-center">Kesukaran (P)</th>
+                                    <th class="p-3 text-center">Daya Beda (DP)</th>
+                                    <th class="p-3 text-center">Validitas (r)</th>
+                                    <th class="p-3">Sebaran Jawaban</th>
+                                    <th class="p-3 text-center">Rekomendasi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyTab1" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Efektivitas Pengecoh -->
+                <div id="tabPanel2" class="hidden p-4 sm:p-5 space-y-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+                        <b>Kriteria Efektivitas Pengecoh (Distraktor):</b> Setiap opsi selain kunci jawaban dinyatakan berfungsi efektif apabila dipilih oleh <b>minimal 5%</b> dari total peserta tes.
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3 text-center">No</th>
+                                    <th class="p-3 text-center">Kunci</th>
+                                    <th class="p-3 text-center">Opsi A</th>
+                                    <th class="p-3 text-center">Opsi B</th>
+                                    <th class="p-3 text-center">Opsi C</th>
+                                    <th class="p-3 text-center">Opsi D</th>
+                                    <th class="p-3 text-center">Opsi E</th>
+                                    <th class="p-3">Status Keefektifan Pengecoh</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyTab2" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 3: Rekap Nilai & Peringkat Siswa -->
+                <div id="tabPanel3" class="hidden p-4 sm:p-5 space-y-4">
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3 text-center">Peringkat</th>
+                                    <th class="p-3">Nama Peserta Didik</th>
+                                    <th class="p-3 text-center">Kelompok</th>
+                                    <th class="p-3 text-center">Jml Benar</th>
+                                    <th class="p-3 text-center">Skor Mentah</th>
+                                    <th class="p-3 text-center">Nilai Akhir</th>
+                                    <th class="p-3 text-center">Status KKM</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyTab3" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 4: Matriks Jawaban & Edit Kunci -->
+                <div id="tabPanel4" class="hidden p-4 sm:p-5 space-y-4">
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900">
+                        <b>Tips:</b> Anda dapat mengubah huruf <b>Kunci Jawaban</b> pada baris kuning di bawah ini untuk menghitung ulang seluruh analisis secara otomatis dan menyimpannya ke memori offline.
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-[540px]">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead id="theadTab4" class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10"></thead>
+                            <tbody id="tbodyTab4" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 5: Langkah & Rincian Perhitungan -->
+                <div id="tabPanel5" class="hidden p-4 sm:p-5 space-y-4">
+                    <div id="formulaSummaryBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-800 space-y-1.5"></div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3 text-center">Butir</th>
+                                    <th class="p-3">1. Hitung Kesukaran (P = B / JS)</th>
+                                    <th class="p-3">2. Hitung Daya Beda (DP = BA/JA - BB/JB)</th>
+                                    <th class="p-3">3. Hitung Validitas (rxy)</th>
+                                    <th class="p-3">4. Varians Butir (&sigma;b&sup2;)</th>
+                                    <th class="p-3">5. Persentase Pengecoh</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyTab5" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-8">
+        Aplikasi Analisis Butir Soal Otomatis &bull; Siap Deploy Vercel &amp; 100% Mendukung Mode Offline (PWA + LocalStorage)
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'abs_enterprise_offline_state_v1';
+        let subjectsData = [];
+        let activeSubjectIndex = 0;
+        let toastTimer = null;
+        let deferredInstallPrompt = null;
+
+        // Inisialisasi PWA (Manifest Dinamis & Service Worker Offline untuk Vercel)
+        (function setupOfflinePWA() {
+            try {
+                const svgIcon = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#2563eb"/><text x="64" y="78" font-family="Arial,sans-serif" font-size="44" font-weight="bold" fill="#ffffff" text-anchor="middle">ABS</text></svg>');
+                const manifestObj = {
+                    name: 'Aplikasi Analisis Butir Soal Otomatis',
+                    short_name: 'Analisis Soal',
+                    start_url: './',
+                    display: 'standalone',
+                    background_color: '#f8fafc',
+                    theme_color: '#2563eb',
+                    icons: [{ src: `data:image/svg+xml,${svgIcon}`, sizes: '128x128', type: 'image/svg+xml' }]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = URL.createObjectURL(manifestBlob);
+                document.head.appendChild(manifestLink);
+            } catch (e) {}
+
+            // Daftarkan Service Worker inline saat berjalan di HTTPS / Vercel / Localhost
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+                const swCode = `
+                    const CACHE_NAME = 'abs-vercel-offline-v1';
+                    const PRECACHE_URLS = [
+                        './',
+                        'https://cdn.tailwindcss.com',
+                        'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+                    ];
+                    self.addEventListener('install', event => {
+                        self.skipWaiting();
+                        event.waitUntil(
+                            caches.open(CACHE_NAME).then(cache => {
+                                return Promise.allSettled(PRECACHE_URLS.map(u => cache.add(u)));
+                            })
+                        );
+                    });
+                    self.addEventListener('activate', event => {
+                        event.waitUntil(self.clients.claim());
+                    });
+                    self.addEventListener('fetch', event => {
+                        if (event.request.method !== 'GET') return;
+                        event.respondWith(
+                            caches.match(event.request).then(cached => {
+                                const networkFetch = fetch(event.request).then(res => {
+                                    if (res && (res.status === 200 || res.type === 'opaque')) {
+                                        const clone = res.clone();
+                                        caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
+                                    }
+                                    return res;
+                                }).catch(() => cached);
+                                return cached || networkFetch;
+                            })
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                } catch (err) {}
+            }
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const btn = document.getElementById('btnInstallPwa');
+                if (btn) btn.classList.remove('hidden');
+            });
+
+            const updateNetBadge = () => {
+                const badge = document.getElementById('offlineStatusBadge');
+                if (!badge) return;
+                if (navigator.onLine) {
+                    badge.textContent = 'Online • Cache Offline Siap';
+                    badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
+                } else {
+                    badge.textContent = 'Mode Offline Aktif';
+                    badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+                }
+            };
+            window.addEventListener('online', updateNetBadge);
+            window.addEventListener('offline', updateNetBadge);
+            updateNetBadge();
+        })();
+
+        function triggerPwaInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.then(() => {
+                deferredInstallPrompt = null;
+                document.getElementById('btnInstallPwa').classList.add('hidden');
+            });
+        }
+
+        function saveStateOffline() {
+            try {
+                const payload = {
+                    subjectsData,
+                    activeSubjectIndex,
+                    kkm: document.getElementById('kkmInput').value,
+                    school: document.getElementById('schoolInput').value
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        function restoreStateOffline() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.subjectsData) && parsed.subjectsData.length > 0) {
+                    subjectsData = parsed.subjectsData;
+                    activeSubjectIndex = Math.min(parsed.activeSubjectIndex || 0, subjectsData.length - 1);
+                    if (parsed.kkm) document.getElementById('kkmInput').value = parsed.kkm;
+                    if (parsed.school) document.getElementById('schoolInput').value = parsed.school;
+                    renderSubjectTabs();
+                    recalculateCurrent(true);
+                    document.getElementById('uploadedFileStatus').innerHTML = `<span class="text-emerald-700 font-bold">Data Dipulihkan dari Memori Offline (${subjectsData[activeSubjectIndex].name})</span>`;
+                }
+            } catch (e) {}
+        }
+
+        function clearSavedOfflineData() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (e) {}
+            subjectsData = [];
+            activeSubjectIndex = 0;
+            document.getElementById('subjectTabsContainer').classList.add('hidden');
+            document.getElementById('dashboardContainer').classList.add('hidden');
+            document.getElementById('btnExportExcel').classList.add('hidden');
+            document.getElementById('btnExportWord').classList.add('hidden');
+            document.getElementById('emptyState').classList.remove('hidden');
+            document.getElementById('uploadedFileStatus').innerHTML = `Mendukung format kolom <span class="font-semibold text-blue-700">Waktu | Nama | Kelas | Mapel | Ujian | Guru | Nilai | J1..Jn</span> maupun mode offline penuh.`;
+            showToast('Cache data offline berhasil dibersihkan.');
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            if (!box) return;
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 4500);
+        }
+
+        function switchTab(tabIdx) {
+            for (let i = 1; i <= 5; i++) {
+                const btn = document.getElementById('tabBtn' + i);
+                const panel = document.getElementById('tabPanel' + i);
+                if (!btn || !panel) continue;
+                if (i === tabIdx) {
+                    btn.className = 'py-3.5 text-xs sm:text-sm whitespace-nowrap tab-active';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-3.5 text-xs sm:text-sm whitespace-nowrap tab-inactive';
+                    panel.classList.add('hidden');
+                }
+            }
+        }
+
+        function isSingleOptionToken(val) {
+            const s = String(val || '').trim().toUpperCase();
+            return s === 'A' || s === 'B' || s === 'C' || s === 'D' || s === 'E' || s === '-';
+        }
+
+        function updateSchoolName(val) {
+            const clean = String(val || '').trim() || '-';
+            subjectsData.forEach(sub => {
+                sub.schoolName = clean;
+            });
+            saveStateOffline();
+            showToast('Nama sekolah diperbarui & tersimpan offline.');
+        }
+
+        // Dekoder DEFLATE (RFC 1951) murni 100% JavaScript internal (bekerja 100% offline)
+        function inflateRawPureJS(src) {
+            const out = [];
+            let bitBuf = 0, bitLen = 0, pos = 0;
+
+            function readBits(n) {
+                while (bitLen < n) {
+                    if (pos >= src.length) throw new Error('Data kompresi terpotong.');
+                    bitBuf |= src[pos++] << bitLen;
+                    bitLen += 8;
+                }
+                const val = bitBuf & ((1 << n) - 1);
+                bitBuf >>>= n;
+                bitLen -= n;
+                return val;
+            }
+
+            function buildTree(lengths) {
+                const maxBits = Math.max(...lengths, 0);
+                const counts = new Uint16Array(maxBits + 1);
+                for (let i = 0; i < lengths.length; i++) {
+                    if (lengths[i] > 0) counts[lengths[i]]++;
+                }
+                const nextCode = new Uint16Array(maxBits + 1);
+                let code = 0;
+                for (let bits = 1; bits <= maxBits; bits++) {
+                    code = (code + counts[bits - 1]) << 1;
+                    nextCode[bits] = code;
+                }
+                const table = new Map();
+                for (let sym = 0; sym < lengths.length; sym++) {
+                    const len = lengths[sym];
+                    if (len > 0) {
+                        let rev = 0, c = nextCode[len]++;
+                        for (let b = 0; b < len; b++) {
+                            rev = (rev << 1) | (c & 1);
+                            c >>>= 1;
+                        }
+                        table.set((len << 16) | rev, sym);
+                    }
+                }
+                return { table, maxBits };
+            }
+
+            function decodeSym(tree) {
+                let code = 0;
+                for (let len = 1; len <= tree.maxBits; len++) {
+                    code |= readBits(1) << (len - 1);
+                    const sym = tree.table.get((len << 16) | code);
+                    if (sym !== undefined) return sym;
+                }
+                throw new Error('Kode Huffman tidak valid.');
+            }
+
+            const lenBase = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+            const lenExtra = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+            const distBase = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+            const distExtra = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+            const clOrder = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+
+            let fixedLit = null, fixedDist = null;
+            let bfinal = 0;
+            while (!bfinal) {
+                bfinal = readBits(1);
+                const btype = readBits(2);
+                if (btype === 0) {
+                    bitBuf = 0; bitLen = 0;
+                    const len = src[pos] | (src[pos + 1] << 8);
+                    pos += 4;
+                    for (let i = 0; i < len; i++) out.push(src[pos++]);
+                } else if (btype === 1 || btype === 2) {
+                    let litTree, distTree;
+                    if (btype === 1) {
+                        if (!fixedLit) {
+                            const ll = new Uint8Array(288);
+                            for (let i = 0; i <= 143; i++) ll[i] = 8;
+                            for (let i = 144; i <= 255; i++) ll[i] = 9;
+                            for (let i = 256; i <= 279; i++) ll[i] = 7;
+                            for (let i = 280; i <= 287; i++) ll[i] = 8;
+                            fixedLit = buildTree(ll);
+                            const dl = new Uint8Array(32).fill(5);
+                            fixedDist = buildTree(dl);
+                        }
+                        litTree = fixedLit;
+                        distTree = fixedDist;
+                    } else {
+                        const hlit = readBits(5) + 257;
+                        const hdist = readBits(5) + 1;
+                        const hclen = readBits(4) + 4;
+                        const clLens = new Uint8Array(19);
+                        for (let i = 0; i < hclen; i++) clLens[clOrder[i]] = readBits(3);
+                        const clTree = buildTree(clLens);
+                        const allLens = new Uint8Array(hlit + hdist);
+                        let idx = 0;
+                        while (idx < allLens.length) {
+                            const sym = decodeSym(clTree);
+                            if (sym <= 15) {
+                                allLens[idx++] = sym;
+                            } else if (sym === 16) {
+                                const rep = readBits(2) + 3;
+                                const prev = allLens[idx - 1];
+                                for (let r = 0; r < rep; r++) allLens[idx++] = prev;
+                            } else if (sym === 17) {
+                                const rep = readBits(3) + 3;
+                                idx += rep;
+                            } else if (sym === 18) {
+                                const rep = readBits(7) + 11;
+                                idx += rep;
+                            }
+                        }
+                        litTree = buildTree(allLens.slice(0, hlit));
+                        distTree = buildTree(allLens.slice(hlit));
+                    }
+
+                    while (true) {
+                        const sym = decodeSym(litTree);
+                        if (sym < 256) {
+                            out.push(sym);
+                        } else if (sym === 256) {
+                            break;
+                        } else {
+                            const lIdx = sym - 257;
+                            const length = lenBase[lIdx] + readBits(lenExtra[lIdx]);
+                            const dIdx = decodeSym(distTree);
+                            const distance = distBase[dIdx] + readBits(distExtra[dIdx]);
+                            const start = out.length - distance;
+                            for (let i = 0; i < length; i++) {
+                                out.push(out[start + i]);
+                            }
+                        }
+                    }
+                } else {
+                    throw new Error('Tipe blok kompresi ZIP tidak dikenali.');
+                }
+            }
+            return new Uint8Array(out);
+        }
+
+        // Ekstraktor ZIP Central Directory murni 100% JavaScript
+        function extractZipXmlEntries(arrayBuffer) {
+            const bytes = new Uint8Array(arrayBuffer);
+            const view = new DataView(arrayBuffer);
+            const dec = new TextDecoder('utf-8');
+            const entries = {};
+
+            let eocdOffset = -1;
+            const minScan = Math.max(0, bytes.length - 65557);
+            for (let i = bytes.length - 22; i >= minScan; i--) {
+                if (view.getUint32(i, true) === 0x06054b50) {
+                    eocdOffset = i;
+                    break;
+                }
+            }
+            if (eocdOffset === -1) {
+                throw new Error('File bukan arsip .xlsx valid (EOCD ZIP tidak ditemukan).');
+            }
+
+            const totalEntries = view.getUint16(eocdOffset + 10, true);
+            let cdOffset = view.getUint32(eocdOffset + 16, true);
+
+            for (let e = 0; e < totalEntries; e++) {
+                if (cdOffset + 46 > bytes.length || view.getUint32(cdOffset, true) !== 0x02014b50) break;
+                const method = view.getUint16(cdOffset + 10, true);
+                const compSize = view.getUint32(cdOffset + 20, true);
+                const nameLen = view.getUint16(cdOffset + 28, true);
+                const extraLen = view.getUint16(cdOffset + 30, true);
+                const commentLen = view.getUint16(cdOffset + 32, true);
+                const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+
+                const fileName = dec.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+                cdOffset += 46 + nameLen + extraLen + commentLen;
+
+                if (fileName.endsWith('.xml') || fileName.endsWith('.rels')) {
+                    const lNameLen = view.getUint16(localHeaderOffset + 26, true);
+                    const lExtraLen = view.getUint16(localHeaderOffset + 28, true);
+                    const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+                    const rawSlice = bytes.subarray(dataStart, dataStart + compSize);
+
+                    if (method === 0) {
+                        entries[fileName] = dec.decode(rawSlice);
+                    } else if (method === 8) {
+                        const uncomp = inflateRawPureJS(rawSlice);
+                        entries[fileName] = dec.decode(uncomp);
+                    }
+                }
+            }
+            return entries;
+        }
+
+        // Generator ZIP & XLSX 5-Sheet Murni Internal (bekerja 100% offline meski CDN XLSX terblokir)
+        function createPureXlsxBlob(sheetsList) {
+            const enc = new TextEncoder();
+            const crcTable = new Uint32Array(256);
+            for (let n = 0; n < 256; n++) {
+                let c = n;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+                crcTable[n] = c;
+            }
+            const crc32 = (buf) => {
+                let c = 0xffffffff;
+                for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+                return (c ^ 0xffffffff) >>> 0;
+            };
+            const escXml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const idxToCol = (idx) => {
+                let s = '', n = idx + 1;
+                while (n > 0) {
+                    const m = (n - 1) % 26;
+                    s = String.fromCharCode(65 + m) + s;
+                    n = Math.floor((n - 1) / 26);
+                }
+                return s;
+            };
+
+            const files = [];
+            const contentTypes = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'];
+            const wbSheetsXml = [];
+            const wbRelsXml = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'];
+
+            sheetsList.forEach((sh, i) => {
+                const idx = i + 1;
+                const safeTitle = escXml(sh.name.slice(0, 31));
+                contentTypes.push(`<Override PartName="/xl/worksheets/sheet${idx}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
+                wbSheetsXml.push(`<sheet name="${safeTitle}" sheetId="${idx}" r:id="rId${idx}"/>`);
+                wbRelsXml.push(`<Relationship Id="rId${idx}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${idx}.xml"/>`);
+
+                let rowsXml = '';
+                sh.rows.forEach((row, rIdx) => {
+                    let cellsXml = '';
+                    row.forEach((val, cIdx) => {
+                        if (val === null || val === undefined || val === '') return;
+                        const ref = `${idxToCol(cIdx)}${rIdx + 1}`;
+                        if (typeof val === 'number' && !isNaN(val)) {
+                            cellsXml += `<c r="${ref}"><v>${val}</v></c>`;
+                        } else {
+                            cellsXml += `<c r="${ref}" t="inlineStr"><is><t>${escXml(val)}</t></is></c>`;
+                        }
+                    });
+                    rowsXml += `<row r="${rIdx + 1}">${cellsXml}</row>`;
+                });
+
+                const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/worksheet"><sheetData>${rowsXml}</sheetData></worksheet>`;
+                files.push({ name: `xl/worksheets/sheet${idx}.xml`, data: enc.encode(sheetXml) });
+            });
+
+            contentTypes.push('</Types>');
+            wbRelsXml.push('</Relationships>');
+
+            files.push({ name: '[Content_Types].xml', data: enc.encode(contentTypes.join('')) });
+            files.push({ name: '_rels/.rels', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') });
+            files.push({ name: 'xl/workbook.xml', data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${wbSheetsXml.join('')}</sheets></workbook>`) });
+            files.push({ name: 'xl/_rels/workbook.xml.rels', data: enc.encode(wbRelsXml.join('')) });
+
+            const localChunks = [];
+            const centralChunks = [];
+            let offset = 0;
+
+            files.forEach(f => {
+                const nameBytes = enc.encode(f.name);
+                const crc = crc32(f.data);
+                const size = f.data.length;
+
+                const lh = new Uint8Array(30 + nameBytes.length);
+                const lhv = new DataView(lh.buffer);
+                lhv.setUint32(0, 0x04034b50, true);
+                lhv.setUint16(4, 20, true);
+                lhv.setUint16(8, 0, true);
+                lhv.setUint32(14, crc, true);
+                lhv.setUint32(18, size, true);
+                lhv.setUint32(22, size, true);
+                lhv.setUint16(26, nameBytes.length, true);
+                lh.set(nameBytes, 30);
+
+                localChunks.push(lh, f.data);
+
+                const ch = new Uint8Array(46 + nameBytes.length);
+                const chv = new DataView(ch.buffer);
+                chv.setUint32(0, 0x02014b50, true);
+                chv.setUint16(4, 20, true);
+                chv.setUint16(6, 20, true);
+                chv.setUint16(10, 0, true);
+                chv.setUint32(16, crc, true);
+                chv.setUint32(20, size, true);
+                chv.setUint32(24, size, true);
+                chv.setUint16(28, nameBytes.length, true);
+                chv.setUint32(42, offset, true);
+                ch.set(nameBytes, 46);
+
+                centralChunks.push(ch);
+                offset += lh.length + size;
+            });
+
+            const cdSize = centralChunks.reduce((a, b) => a + b.length, 0);
+            const eocd = new Uint8Array(22);
+            const ev = new DataView(eocd.buffer);
+            ev.setUint32(0, 0x06054b50, true);
+            ev.setUint16(8, files.length, true);
+            ev.setUint16(10, files.length, true);
+            ev.setUint32(12, cdSize, true);
+            ev.setUint32(16, offset, true);
+
+            return new Blob([...localChunks, ...centralChunks, eocd], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            });
+        }
+
+        function readWorkbookUniversal(arrayBuffer, fileName) {
+            if (fileName.toLowerCase().endsWith('.csv')) {
+                const text = new TextDecoder('utf-8').decode(new Uint8Array(arrayBuffer));
+                const sep = text.indexOf(';') !== -1 ? ';' : ',';
+                const rows = text.split(/\r?\n/).map(line => line.split(sep).map(c => c.replace(/^"|"$/g, '').trim()));
+                return { SheetNames: ['Sheet1'], Sheets: { Sheet1: { _rawRows: rows } } };
+            }
+
+            if (typeof XLSX !== 'undefined' && XLSX.read) {
+                return XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+            }
+
+            const entries = extractZipXmlEntries(arrayBuffer);
+            const parser = new DOMParser();
+            const sharedStrings = [];
+            if (entries['xl/sharedStrings.xml']) {
+                const ssDoc = parser.parseFromString(entries['xl/sharedStrings.xml'], 'application/xml');
+                ssDoc.querySelectorAll('si').forEach(si => {
+                    const txt = Array.from(si.querySelectorAll('t')).map(t => t.textContent).join('');
+                    sharedStrings.push(txt);
+                });
+            }
+
+            const colToIdx = (ref) => {
+                const letters = ref.replace(/[0-9]/g, '');
+                let idx = 0;
+                for (let i = 0; i < letters.length; i++) {
+                    idx = idx * 26 + (letters.charCodeAt(i) - 64);
+                }
+                return idx - 1;
+            };
+
+            const realSheetNames = [];
+            if (entries['xl/workbook.xml']) {
+                const wbDoc = parser.parseFromString(entries['xl/workbook.xml'], 'application/xml');
+                wbDoc.querySelectorAll('sheet').forEach(sEl => {
+                    const nm = sEl.getAttribute('name');
+                    if (nm) realSheetNames.push(nm);
+                });
+            }
+
+            const sheets = {};
+            const sheetNames = [];
+            const sheetFiles = Object.keys(entries)
+                .filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
+                .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+
+            sheetFiles.forEach((sf, idx) => {
+                const sName = realSheetNames[idx] || `Sheet${idx + 1}`;
+                sheetNames.push(sName);
+                const doc = parser.parseFromString(entries[sf], 'application/xml');
+                const rows = [];
+                doc.querySelectorAll('row').forEach((rEl, rAutoIdx) => {
+                    const rAttr = rEl.getAttribute('r');
+                    const rNum = rAttr ? (parseInt(rAttr, 10) - 1) : rAutoIdx;
+                    if (!rows[rNum]) rows[rNum] = [];
+                    rEl.querySelectorAll('c').forEach((cEl, cAutoIdx) => {
+                        const ref = cEl.getAttribute('r') || '';
+                        const cIdx = ref ? colToIdx(ref) : cAutoIdx;
+                        const t = cEl.getAttribute('t');
+                        const vEl = cEl.querySelector('v');
+                        const isEl = cEl.querySelector('is t');
+                        let val = '';
+                        if (t === 's' && vEl) val = sharedStrings[parseInt(vEl.textContent, 10)] || '';
+                        else if (t === 'inlineStr' && isEl) val = isEl.textContent || '';
+                        else if (vEl) val = vEl.textContent || '';
+                        rows[rNum][cIdx] = val;
+                    });
+                });
+                sheets[sName] = { _rawRows: rows };
+            });
+
+            if (sheetNames.length === 0) {
+                throw new Error('Tidak ditemukan worksheet di dalam file .xlsx.');
+            }
+            return { SheetNames: sheetNames, Sheets: sheets };
+        }
+
+        function parseWorksheetToSubject(ws, sheetTitle, allSheetsMap = {}) {
+            const rows = ws._rawRows
+                ? ws._rawRows
+                : XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            if (!rows || rows.length < 2) return null;
+
+            let headerRowIdx = -1;
+            let nameColIdx = -1;
+            let kelasColIdx = -1;
+            let mapelColIdx = -1;
+            let ujianColIdx = -1;
+            let guruColIdx = -1;
+            let firstQuestionCol = -1;
+
+            for (let r = 0; r < Math.min(25, rows.length); r++) {
+                const row = (rows[r] || []).map(c => String(c || '').trim());
+                const lower = row.map(c => c.toLowerCase());
+                const nIdx = lower.findIndex(c =>
+                    c === 'nama' || c === 'nama siswa' || c === 'nama peserta' ||
+                    c === 'nama peserta didik' || c === 'peserta' || c === 'nama lengkap' || c.includes('nama siswa')
+                );
+                const j1Idx = lower.findIndex(c => c === 'j1' || c === 's1' || c === 'soal 1' || c === 'no 1' || c === 'no. 1' || c === '1');
+
+                if (nIdx !== -1 || j1Idx !== -1) {
+                    headerRowIdx = r;
+                    nameColIdx = nIdx !== -1 ? nIdx : (j1Idx > 1 ? 1 : 0);
+                    kelasColIdx = lower.findIndex(c => c === 'kelas' || c === 'rombel');
+                    mapelColIdx = lower.findIndex(c => c === 'mapel' || c === 'mata pelajaran');
+                    ujianColIdx = lower.findIndex(c => c === 'ujian' || c === 'jenis ujian' || c === 'asesmen');
+                    guruColIdx = lower.findIndex(c => c === 'guru' || c === 'nama guru');
+
+                    if (j1Idx !== -1) {
+                        firstQuestionCol = j1Idx;
+                    } else {
+                        const nilaiIdx = lower.findIndex((c, idx) => idx > nameColIdx && (c === 'nilai' || c === 'skor' || c === 'total'));
+                        firstQuestionCol = nilaiIdx !== -1 ? nilaiIdx + 1 : nameColIdx + 1;
+                    }
+                    break;
+                }
+            }
+
+            if (headerRowIdx === -1 || firstQuestionCol === -1) {
+                for (let r = 0; r < Math.min(25, rows.length); r++) {
+                    const row = rows[r] || [];
+                    let streak = 0;
+                    let startCol = -1;
+                    for (let c = 0; c < row.length; c++) {
+                        if (isSingleOptionToken(row[c]) && String(row[c] || '').trim() !== '') {
+                            if (streak === 0) startCol = c;
+                            streak++;
+                            if (streak >= 3) {
+                                headerRowIdx = Math.max(0, r - 1);
+                                firstQuestionCol = startCol;
+                                nameColIdx = startCol >= 2 ? 1 : 0;
+                                break;
+                            }
+                        } else {
+                            streak = 0;
+                        }
+                    }
+                    if (firstQuestionCol !== -1) break;
+                }
+            }
+
+            if (firstQuestionCol === -1) return null;
+
+            let maxCol = firstQuestionCol;
+            for (let r = headerRowIdx; r < Math.min(rows.length, headerRowIdx + 25); r++) {
+                const row = rows[r] || [];
+                for (let c = firstQuestionCol; c < row.length; c++) {
+                    const cellStr = String(row[c] || '').trim();
+                    if (cellStr !== '' && c > maxCol) {
+                        maxCol = c;
+                    }
+                    if (r === headerRowIdx && /^(jumlah|total|skor|nilai|ket|keterangan)$/i.test(cellStr)) {
+                        maxCol = c - 1;
+                        break;
+                    }
+                }
+            }
+            const questionCount = Math.max(1, maxCol - firstQuestionCol + 1);
+
+            let keys = new Array(questionCount).fill('');
+            let hasExplicitKey = false;
+            let weights = new Array(questionCount).fill(1);
+            const students = [];
+
+            let detectedKelas = '-';
+            let detectedMapel = sheetTitle || 'MATA PELAJARAN';
+            let detectedUjian = 'Asesmen / Ujian';
+            let detectedGuru = '-';
+
+            const startDataRow = (headerRowIdx === 0 && rows[0] && isSingleOptionToken(rows[0][firstQuestionCol])) ? 0 : headerRowIdx + 1;
+
+            for (let r = startDataRow; r < rows.length; r++) {
+                const row = rows[r];
+                if (!row || row.length === 0) continue;
+                const rawName = String(row[nameColIdx] || '').trim();
+                const rowJoined = row.map(c => String(c || '').trim().toUpperCase()).join(' ');
+
+                if (rowJoined.includes('KUNCI')) {
+                    hasExplicitKey = true;
+                    for (let q = 0; q < questionCount; q++) {
+                        const val = String(row[firstQuestionCol + q] || '').trim().toUpperCase();
+                        if (val) keys[q] = val;
+                    }
+                    continue;
+                }
+                if (rowJoined.includes('BOBOT') || rowJoined.includes('SKOR MAKS')) {
+                    for (let q = 0; q < questionCount; q++) {
+                        const num = parseFloat(String(row[firstQuestionCol + q] || '1').replace(',', '.'));
+                        if (!isNaN(num) && num > 0) weights[q] = num;
+                    }
+                    continue;
+                }
+
+                const answers = [];
+                let hasAnyAns = false;
+                for (let q = 0; q < questionCount; q++) {
+                    const ans = String(row[firstQuestionCol + q] || '').trim().toUpperCase();
+                    if (ans) hasAnyAns = true;
+                    answers.push(ans);
+                }
+
+                if (!hasAnyAns) continue;
+
+                if (kelasColIdx !== -1 && row[kelasColIdx] && detectedKelas === '-') detectedKelas = String(row[kelasColIdx]).trim();
+                if (mapelColIdx !== -1 && row[mapelColIdx] && detectedMapel === sheetTitle) detectedMapel = String(row[mapelColIdx]).trim();
+                if (ujianColIdx !== -1 && row[ujianColIdx] && detectedUjian === 'Asesmen / Ujian') detectedUjian = String(row[ujianColIdx]).trim();
+                if (guruColIdx !== -1 && row[guruColIdx] && detectedGuru === '-') detectedGuru = String(row[guruColIdx]).trim();
+
+                students.push({
+                    name: rawName || `Peserta Didik ${students.length + 1}`,
+                    answers
+                });
+            }
+
+            if (students.length === 0) return null;
+
+            if (!hasExplicitKey) {
+                const keySheetName = Object.keys(allSheetsMap).find(k => k.toLowerCase().includes('kunci'));
+                if (keySheetName) {
+                    const kWs = allSheetsMap[keySheetName];
+                    const kRows = kWs._rawRows ? kWs._rawRows : XLSX.utils.sheet_to_json(kWs, { header: 1, defval: '' });
+                    for (let r = 0; r < kRows.length; r++) {
+                        const row = (kRows[r] || []).map(c => String(c || '').trim().toUpperCase());
+                        const validOpts = row.filter(c => ['A', 'B', 'C', 'D', 'E'].includes(c));
+                        if (validOpts.length >= Math.min(3, questionCount)) {
+                            const startIdx = row.findIndex(c => ['A', 'B', 'C', 'D', 'E'].includes(c));
+                            for (let q = 0; q < questionCount; q++) {
+                                if (row[startIdx + q]) keys[q] = row[startIdx + q];
+                            }
+                            hasExplicitKey = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!hasExplicitKey) {
+                for (let q = 0; q < questionCount; q++) {
+                    const freq = {};
+                    students.forEach(st => {
+                        const a = st.answers[q];
+                        if (a) freq[a] = (freq[a] || 0) + 1;
+                    });
+                    let bestOpt = 'A';
+                    let bestCnt = -1;
+                    Object.keys(freq).forEach(opt => {
+                        if (freq[opt] > bestCnt) {
+                            bestCnt = freq[opt];
+                            bestOpt = opt;
+                        }
+                    });
+                    keys[q] = bestOpt;
+                }
+            }
+
+            return {
+                name: detectedMapel,
+                kelas: detectedKelas,
+                examName: detectedUjian,
+                teacherName: detectedGuru,
+                schoolName: document.getElementById('schoolInput').value.trim() || '-',
+                questionCount,
+                keys,
+                weights,
+                students,
+                autoKeyGenerated: !hasExplicitKey
+            };
+        }
+
+        async function handleFilesUpload(event) {
+            const fileList = event.target.files;
+            if (!fileList || fileList.length === 0) return;
+
+            const files = Array.from(fileList);
+            event.target.value = '';
+
+            const statusEl = document.getElementById('uploadedFileStatus');
+            const loadedSubjects = [];
+
+            for (const file of files) {
+                try {
+                    statusEl.innerHTML = `<span class="text-blue-700 font-bold">1/3 Membaca file: ${file.name} (${Math.round(file.size / 1024)} KB)...</span>`;
+                    await new Promise(r => setTimeout(r, 15));
+
+                    const arrayBuffer = await file.arrayBuffer();
+
+                    statusEl.innerHTML = `<span class="text-blue-700 font-bold">2/3 Mengekstrak sheet &amp; sel: ${file.name}...</span>`;
+                    await new Promise(r => setTimeout(r, 15));
+
+                    const wb = readWorkbookUniversal(arrayBuffer, file.name);
+
+                    statusEl.innerHTML = `<span class="text-blue-700 font-bold">3/3 Menganalisis ${wb.SheetNames.length} sheet pada ${file.name}...</span>`;
+                    await new Promise(r => setTimeout(r, 15));
+
+                    wb.SheetNames.forEach(sName => {
+                        if (sName.toLowerCase().includes('kunci') && wb.SheetNames.length > 1) return;
+                        const parsed = parseWorksheetToSubject(wb.Sheets[sName], sName, wb.Sheets);
+                        if (parsed) loadedSubjects.push(parsed);
+                    });
+                } catch (err) {
+                    console.error(err);
+                    statusEl.innerHTML = `<span class="text-rose-600 font-bold">Error pada ${file.name}: ${err.message}</span>`;
+                    showToast('Error: ' + err.message);
+                    return;
+                }
+            }
+
+            if (loadedSubjects.length > 0) {
+                subjectsData = loadedSubjects;
+                activeSubjectIndex = 0;
+                renderSubjectTabs();
+                recalculateCurrent();
+                const first = loadedSubjects[0];
+                statusEl.innerHTML = `<span class="text-emerald-700 font-bold">Selesai: ${files[0].name} (${first.students.length} siswa, ${first.questionCount} butir soal)</span>`;
+                const extraNote = first.autoKeyGenerated
+                    ? ' — Kunci sementara dari jawaban terbanyak (silakan cek/edit di Tab 4).'
+                    : '';
+                showToast(`Berhasil memuat ${first.students.length} siswa & ${first.questionCount} soal!${extraNote}`);
+            } else {
+                statusEl.innerHTML = `<span class="text-rose-600 font-bold">Kolom jawaban tidak ditemukan pada ${files[0].name}. Pastikan ada kolom Nama &amp; kolom jawaban (J1..Jn / A..E).</span>`;
+                showToast('Kolom jawaban tidak ditemukan pada file tersebut.');
+            }
+        }
+
+        function loadSampleData() {
+            const N = 32;
+            const Q = 40;
+            const opts = ['A', 'B', 'C', 'D'];
+            const keys = Array.from({ length: Q }, (_, i) => opts[i % 4]);
+            const weights = new Array(Q).fill(1);
+            const names = [
+                'SYAHLINA JASMIEN', 'LISA IHARODIAH', 'DIMAS ANGGARA', 'HANI NURHAYATI',
+                'TYA NOORFADILLAH PERMANA', 'WILDAN PAHRUJI', 'SELVIYANI', 'MIRA SITI FATIMAH',
+                'RENITA FEBY JULIYANTI', 'ARIF SARIPUDIN', 'CEPTIAN NUGRAHA', 'DZIKRI NUR HAIKAL',
+                'OLIFIA TIARA DIPA', 'MUHAMAD RIPAN MAULANA', 'ANGGA NUGRAHA', 'SITI NURHALIZA',
+                'RAFLI RAMADHAN', 'NADIA PUTRI', 'FAJAR SIDIQ', 'INTAN PERMATASARI',
+                'RIZKY PRATAMA', 'DEWI LESTARI', 'BAGAS SAPUTRA', 'AULIA ZAHRA',
+                'ILHAM MAULANA', 'FITRI HANDAYANI', 'ANDIKA PRATAMA', 'SALSA NABILA',
+                'GALIH PERMANA', 'RINA MELATI', 'YUSUF HIDAYAT', 'TIARA KUSUMA'
+            ];
+
+            const students = names.map((name, sIdx) => {
+                const ability = 0.35 + ((N - sIdx) / N) * 0.55;
+                const answers = keys.map((k, qIdx) => {
+                    const seed = Math.sin((sIdx + 1) * 13 + (qIdx + 1) * 7) * 0.5 + 0.5;
+                    if (seed < ability) return k;
+                    return opts[(qIdx + sIdx + 1) % 4];
+                });
+                return { name, answers };
+            });
+
+            subjectsData = [{
+                name: 'BAHASA INDONESIA',
+                kelas: 'IX-A',
+                examName: 'ASESMEN SUMATIF AKHIR SEMESTER (ASAS)',
+                teacherName: 'JAJANG ISMAIL AKBAR, S.Pd.',
+                schoolName: document.getElementById('schoolInput').value.trim() || 'SMP NEGERI 1 BANDUNG',
+                questionCount: Q,
+                keys,
+                weights,
+                students
+            }];
+            activeSubjectIndex = 0;
+            document.getElementById('uploadedFileStatus').innerHTML = `<span class="text-blue-700 font-bold">Data Simulasi Aktif: 32 Siswa &amp; 40 Butir Soal PG</span>`;
+            renderSubjectTabs();
+            recalculateCurrent();
+            showToast('Contoh data 32 siswa & 40 butir soal berhasil dimuat!');
+        }
+
+        function renderSubjectTabs() {
+            const container = document.getElementById('subjectTabsContainer');
+            const list = document.getElementById('subjectTabsList');
+            if (subjectsData.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+            list.innerHTML = subjectsData.map((s, idx) => `
+                <button type="button" onclick="selectSubject(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${idx === activeSubjectIndex ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                    ${s.name} (${s.kelas})
+                </button>
+            `).join('');
+        }
+
+        function selectSubject(idx) {
+            activeSubjectIndex = idx;
+            renderSubjectTabs();
+            recalculateCurrent();
+        }
+
+        function getRTable(df) {
+            const table = {
+                5: 0.754, 10: 0.576, 15: 0.482, 20: 0.423, 25: 0.381,
+                30: 0.349, 35: 0.325, 40: 0.304, 50: 0.273, 60: 0.250, 80: 0.217, 100: 0.195
+            };
+            if (df <= 5) return 0.754;
+            const keys = Object.keys(table).map(Number).sort((a, b) => a - b);
+            for (let k of keys) {
+                if (df <= k) return table[k];
+            }
+            return 0.195;
+        }
+
+        function analyzeSubject(sub) {
+            const N = sub.students.length;
+            const Q = sub.questionCount;
+            const kkm = parseFloat(document.getElementById('kkmInput').value) || 75;
+            const maxPossibleScore = sub.weights.reduce((acc, w) => acc + w, 0);
+
+            const studentResults = sub.students.map((st, idx) => {
+                let rawScore = 0;
+                let correctCount = 0;
+                const itemScores = [];
+                for (let q = 0; q < Q; q++) {
+                    const isRight = st.answers[q] !== '' && st.answers[q] === sub.keys[q];
+                    const sc = isRight ? sub.weights[q] : 0;
+                    if (isRight) correctCount++;
+                    rawScore += sc;
+                    itemScores.push(sc);
+                }
+                const finalGrade = maxPossibleScore > 0 ? (rawScore / maxPossibleScore) * 100 : 0;
+                return {
+                    origIndex: idx,
+                    name: st.name,
+                    answers: st.answers,
+                    itemScores,
+                    correctCount,
+                    rawScore,
+                    finalGrade,
+                    passed: finalGrade >= kkm
+                };
+            });
+
+            const ranked = [...studentResults].sort((a, b) => b.rawScore - a.rawScore);
+            const groupSize = N > 30 ? Math.max(1, Math.round(0.27 * N)) : Math.max(1, Math.floor(0.5 * N));
+            ranked.forEach((st, i) => {
+                st.rank = i + 1;
+                if (i < groupSize) st.groupLabel = 'Kelompok Atas';
+                else if (i >= N - groupSize) st.groupLabel = 'Kelompok Bawah';
+                else st.groupLabel = 'Kelompok Tengah';
+            });
+
+            const upperGroup = ranked.slice(0, groupSize);
+            const lowerGroup = ranked.slice(N - groupSize);
+
+            const totalScores = studentResults.map(s => s.rawScore);
+            const meanTotal = totalScores.reduce((a, b) => a + b, 0) / N;
+            const sumDy2 = totalScores.reduce((acc, y) => acc + Math.pow(y - meanTotal, 2), 0);
+            const totalVariance = sumDy2 / N;
+
+            const rTable = getRTable(Math.max(1, N - 2));
+            let sumItemVariances = 0;
+
+            const items = [];
+            for (let q = 0; q < Q; q++) {
+                const key = sub.keys[q];
+                const weight = sub.weights[q];
+                let correctTotal = 0;
+                const optionCounts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+
+                studentResults.forEach(st => {
+                    const ans = st.answers[q];
+                    if (optionCounts[ans] !== undefined) optionCounts[ans]++;
+                    if (st.itemScores[q] > 0) correctTotal++;
+                });
+
+                const pValue = N > 0 ? correctTotal / N : 0;
+                let pCategory = 'Sedang';
+                if (pValue <= 0.30) pCategory = 'Sukar';
+                else if (pValue > 0.70) pCategory = 'Mudah';
+
+                const upperCorrect = upperGroup.filter(st => st.itemScores[q] > 0).length;
+                const lowerCorrect = lowerGroup.filter(st => st.itemScores[q] > 0).length;
+                const dpValue = groupSize > 0 ? (upperCorrect / groupSize) - (lowerCorrect / groupSize) : 0;
+
+                let dpCategory = 'Cukup';
+                if (dpValue >= 0.70) dpCategory = 'Sangat Baik';
+                else if (dpValue >= 0.40) dpCategory = 'Baik';
+                else if (dpValue >= 0.20) dpCategory = 'Cukup';
+                else if (dpValue >= 0) dpCategory = 'Jelek';
+                else dpCategory = 'Sangat Jelek';
+
+                const itemVec = studentResults.map(st => st.itemScores[q]);
+                const meanItem = itemVec.reduce((a, b) => a + b, 0) / N;
+                let sumDxDy = 0;
+                let sumDx2 = 0;
+                for (let i = 0; i < N; i++) {
+                    const dx = itemVec[i] - meanItem;
+                    const dy = totalScores[i] - meanTotal;
+                    sumDxDy += dx * dy;
+                    sumDx2 += dx * dx;
+                }
+                const itemVariance = sumDx2 / N;
+                sumItemVariances += itemVariance;
+
+                const denom = Math.sqrt(sumDx2 * sumDy2);
+                const rValue = denom > 0 ? sumDxDy / denom : 0;
+                const isValid = rValue > rTable;
+
+                const activeOpts = (optionCounts.E > 0 || key === 'E') ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+                const weakDistractors = [];
+                activeOpts.forEach(o => {
+                    if (o !== key) {
+                        const pct = N > 0 ? (optionCounts[o] / N) * 100 : 0;
+                        if (pct < 5) weakDistractors.push(o);
+                    }
+                });
+                const distractorEffective = weakDistractors.length === 0;
+                const optSummary = activeOpts.map(o => `${o}:${optionCounts[o]}(${Math.round((optionCounts[o] / N) * 100)}%)`).join(' ');
+
+                let recommendation = 'DITERIMA';
+                let recReason = 'Valid & Daya Beda Baik';
+                if (dpValue < 0 || (!isValid && dpValue < 0.20)) {
+                    recommendation = 'DITOLAK';
+                    recReason = dpValue < 0 ? 'Daya Beda Negatif' : 'Tidak Valid & DP Jelek';
+                } else if (!isValid || dpValue < 0.40 || !distractorEffective) {
+                    recommendation = 'REVISI';
+                    if (!isValid) recReason = 'Tidak Valid';
+                    else if (dpValue < 0.40) recReason = 'Daya Beda Cukup/Jelek';
+                    else recReason = `Pengecoh Lemah (${weakDistractors.join(',')})`;
+                }
+
+                items.push({
+                    number: q + 1,
+                    key,
+                    weight,
+                    correctTotal,
+                    pValue,
+                    pCategory,
+                    upperCorrect,
+                    lowerCorrect,
+                    groupSize,
+                    dpValue,
+                    dpCategory,
+                    rValue,
+                    isValid,
+                    sumDxDy,
+                    sumDx2,
+                    sumDy2,
+                    itemVariance,
+                    optionCounts,
+                    activeOpts,
+                    weakDistractors,
+                    distractorEffective,
+                    optSummary,
+                    recommendation,
+                    recReason
+                });
+            }
+
+            let reliabilityAlpha = 0;
+            if (Q > 1 && totalVariance > 0) {
+                reliabilityAlpha = (Q / (Q - 1)) * (1 - (sumItemVariances / totalVariance));
+            }
+            let relLabel = 'Reliabilitas Rendah';
+            if (reliabilityAlpha >= 0.80) relLabel = 'Sangat Reliabel';
+            else if (reliabilityAlpha >= 0.70) relLabel = 'Reliabel';
+            else if (reliabilityAlpha >= 0.50) relLabel = 'Cukup Reliabel';
+
+            const grades = studentResults.map(s => s.finalGrade);
+            const avgGrade = grades.reduce((a, b) => a + b, 0) / N;
+            const maxGrade = Math.max(...grades);
+            const minGrade = Math.min(...grades);
+            const passedCount = studentResults.filter(s => s.passed).length;
+
+            return {
+                N, Q, kkm, groupSize, rTable,
+                studentResults, ranked, items,
+                sumItemVariances, totalVariance, reliabilityAlpha, relLabel,
+                avgGrade, maxGrade, minGrade, passedCount
+            };
+        }
+
+        function recalculateCurrent(skipSave = false) {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('dashboardContainer').classList.remove('hidden');
+            document.getElementById('btnExportExcel').classList.remove('hidden');
+            document.getElementById('btnExportWord').classList.remove('hidden');
+
+            const analysis = analyzeSubject(sub);
+            window._currentAnalysis = analysis;
+
+            document.getElementById('metaKelas').textContent = `Kelas: ${sub.kelas}`;
+            document.getElementById('metaExam').textContent = `Ujian: ${sub.examName}`;
+            document.getElementById('metaMapel').textContent = sub.name;
+            document.getElementById('metaGuru').textContent = `Guru: ${sub.teacherName}`;
+            document.getElementById('metaSiswaCount').textContent = `${analysis.N} Siswa`;
+            document.getElementById('metaSoalCount').textContent = `${analysis.Q} Soal`;
+
+            document.getElementById('cardRelValue').textContent = analysis.reliabilityAlpha.toFixed(2);
+            document.getElementById('cardRelLabel').textContent = analysis.relLabel;
+
+            const accepted = analysis.items.filter(i => i.recommendation === 'DITERIMA').length;
+            const revised = analysis.items.filter(i => i.recommendation === 'REVISI').length;
+            const rejected = analysis.items.filter(i => i.recommendation === 'DITOLAK').length;
+            document.getElementById('cardRecCount').textContent = `${accepted} / ${analysis.Q}`;
+            document.getElementById('cardRecSub').textContent = `${revised} Revisi • ${rejected} Ditolak`;
+
+            document.getElementById('cardAvgGrade').textContent = analysis.avgGrade.toFixed(1);
+            document.getElementById('cardMinMax').textContent = `Tertinggi: ${analysis.maxGrade.toFixed(1)} • Terendah: ${analysis.minGrade.toFixed(1)}`;
+
+            const passPct = analysis.N > 0 ? (analysis.passedCount / analysis.N) * 100 : 0;
+            document.getElementById('cardPassPct').textContent = `${passPct.toFixed(1)}%`;
+            document.getElementById('cardPassCount').textContent = `${analysis.passedCount} dari ${analysis.N} siswa tuntas (KKM ${analysis.kkm})`;
+
+            renderTab1();
+            renderTab2();
+            renderTab3();
+            renderTab4();
+            renderTab5();
+
+            if (!skipSave) saveStateOffline();
+        }
+
+        function renderTab1() {
+            const analysis = window._currentAnalysis;
+            if (!analysis) return;
+            const qSearch = document.getElementById('searchItemInput').value.toLowerCase();
+            const fRec = document.getElementById('filterRecSelect').value;
+
+            const filtered = analysis.items.filter(it => {
+                const matchRec = fRec === 'ALL' || it.recommendation === fRec;
+                const matchTxt = String(it.number).includes(qSearch) || it.key.toLowerCase().includes(qSearch) || it.recReason.toLowerCase().includes(qSearch);
+                return matchRec && matchTxt;
+            });
+
+            document.getElementById('tbodyTab1').innerHTML = filtered.map(it => {
+                const recBadge = it.recommendation === 'DITERIMA'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : it.recommendation === 'REVISI'
+                        ? 'bg-amber-100 text-amber-800 border-amber-200'
+                        : 'bg-rose-100 text-rose-800 border-rose-200';
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 text-center font-bold text-slate-900">${it.number}</td>
+                        <td class="p-3 text-center font-extrabold text-blue-700">${it.key}</td>
+                        <td class="p-3 text-center">${it.weight}</td>
+                        <td class="p-3 text-center">${it.correctTotal}/${analysis.N}</td>
+                        <td class="p-3 text-center">
+                            <div class="font-bold">${it.pValue.toFixed(2)}</div>
+                            <div class="text-[11px] text-slate-500">${it.pCategory}</div>
+                        </td>
+                        <td class="p-3 text-center">
+                            <div class="font-bold ${it.dpValue >= 0.4 ? 'text-emerald-700' : it.dpValue < 0.2 ? 'text-rose-600' : 'text-amber-700'}">${it.dpValue.toFixed(2)}</div>
+                            <div class="text-[11px] text-slate-500">${it.dpCategory}</div>
+                        </td>
+                        <td class="p-3 text-center">
+                            <div class="font-bold ${it.isValid ? 'text-emerald-700' : 'text-rose-600'}">${it.rValue.toFixed(2)}</div>
+                            <div class="text-[11px] ${it.isValid ? 'text-emerald-600' : 'text-rose-500'}">${it.isValid ? 'Valid' : 'Tidak Valid'}</div>
+                        </td>
+                        <td class="p-3 text-[11px] text-slate-600">${it.optSummary}</td>
+                        <td class="p-3 text-center">
+                            <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold border ${recBadge}">${it.recommendation}</span>
+                            <div class="text-[10px] text-slate-500 mt-0.5">${it.recReason}</div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderTab2() {
+            const analysis = window._currentAnalysis;
+            if (!analysis) return;
+
+            document.getElementById('tbodyTab2').innerHTML = analysis.items.map(it => {
+                const cellOpt = (o) => {
+                    const cnt = it.optionCounts[o] || 0;
+                    const pct = analysis.N > 0 ? (cnt / analysis.N) * 100 : 0;
+                    if (it.key === o) {
+                        return `<td class="p-3 text-center bg-emerald-50 font-bold text-emerald-800">${cnt} (${pct.toFixed(1)}%)<div class="text-[10px]">KUNCI</div></td>`;
+                    }
+                    const weak = pct < 5;
+                    return `<td class="p-3 text-center ${weak ? 'bg-amber-50 text-amber-800 font-semibold' : 'text-slate-700'}">${cnt} (${pct.toFixed(1)}%)</td>`;
+                };
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 text-center font-bold">${it.number}</td>
+                        <td class="p-3 text-center font-extrabold text-blue-700">${it.key}</td>
+                        ${cellOpt('A')}
+                        ${cellOpt('B')}
+                        ${cellOpt('C')}
+                        ${cellOpt('D')}
+                        ${cellOpt('E')}
+                        <td class="p-3">
+                            ${it.distractorEffective
+                                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Efektif (&ge; 5%)</span>'
+                                : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Lemah: ${it.weakDistractors.join(', ')}</span>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderTab3() {
+            const analysis = window._currentAnalysis;
+            if (!analysis) return;
+
+            document.getElementById('tbodyTab3').innerHTML = analysis.ranked.map(st => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 text-center font-extrabold text-slate-800">${st.rank}</td>
+                    <td class="p-3 font-semibold text-slate-900">${st.name}</td>
+                    <td class="p-3 text-center">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${st.groupLabel === 'Kelompok Atas' ? 'bg-blue-100 text-blue-800' : st.groupLabel === 'Kelompok Bawah' ? 'bg-slate-200 text-slate-700' : 'bg-slate-100 text-slate-500'}">${st.groupLabel}</span>
+                    </td>
+                    <td class="p-3 text-center">${st.correctCount} / ${analysis.Q}</td>
+                    <td class="p-3 text-center font-semibold">${st.rawScore}</td>
+                    <td class="p-3 text-center font-extrabold text-blue-700">${st.finalGrade.toFixed(1)}</td>
+                    <td class="p-3 text-center">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${st.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${st.passed ? 'TUNTAS' : 'BELUM TUNTAS'}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateKeyAnswer(qIdx, newVal) {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+            const clean = String(newVal || '').trim().toUpperCase();
+            if (clean) {
+                sub.keys[qIdx] = clean;
+                recalculateCurrent();
+            }
+        }
+
+        function renderTab4() {
+            const sub = subjectsData[activeSubjectIndex];
+            const analysis = window._currentAnalysis;
+            if (!sub || !analysis) return;
+
+            let thHtml = '<tr><th class="p-2.5 text-center">No</th><th class="p-2.5 min-w-[180px]">Nama Peserta Didik</th>';
+            for (let q = 0; q < sub.questionCount; q++) {
+                thHtml += `<th class="p-2 text-center">J${q + 1}</th>`;
+            }
+            thHtml += '<th class="p-2.5 text-center">Nilai</th></tr>';
+            document.getElementById('theadTab4').innerHTML = thHtml;
+
+            let keyRow = '<tr class="bg-amber-50 font-bold"><td class="p-2.5 text-center">-</td><td class="p-2.5 text-amber-900">KUNCI JAWABAN (Edit)</td>';
+            for (let q = 0; q < sub.questionCount; q++) {
+                keyRow += `<td class="p-1.5 text-center"><input type="text" maxlength="2" value="${sub.keys[q]}" onchange="updateKeyAnswer(${q}, this.value)" class="w-8 text-center font-extrabold text-blue-700 bg-white border border-amber-300 rounded py-0.5"></td>`;
+            }
+            keyRow += '<td class="p-2.5 text-center">-</td></tr>';
+
+            const studentRows = analysis.studentResults.map((st, idx) => {
+                let cells = `<td class="p-2.5 text-center text-slate-500">${idx + 1}</td><td class="p-2.5 font-medium text-slate-900 whitespace-nowrap">${st.name}</td>`;
+                for (let q = 0; q < sub.questionCount; q++) {
+                    const ok = st.itemScores[q] > 0;
+                    cells += `<td class="p-2 text-center font-semibold ${ok ? 'bg-emerald-50 text-emerald-700' : 'text-rose-500'}">${st.answers[q] || '-'}</td>`;
+                }
+                cells += `<td class="p-2.5 text-center font-extrabold text-slate-900">${st.finalGrade.toFixed(1)}</td>`;
+                return `<tr class="hover:bg-slate-50">${cells}</tr>`;
+            }).join('');
+
+            document.getElementById('tbodyTab4').innerHTML = keyRow + studentRows;
+        }
+
+        function renderTab5() {
+            const analysis = window._currentAnalysis;
+            if (!analysis) return;
+
+            document.getElementById('formulaSummaryBox').innerHTML = `
+                <div class="font-bold text-slate-900 text-sm mb-1">Rumus &amp; Parameter Perhitungan Perangkat Tes:</div>
+                <div>&bull; <b>Jumlah Peserta (JS / N):</b> ${analysis.N} siswa | <b>Kelompok Atas/Bawah (J<sub>A</sub> = J<sub>B</sub>):</b> ${analysis.groupSize} siswa | <b>r<sub>tabel</sub> (&alpha;=0,05):</b> ${analysis.rTable}</div>
+                <div>&bull; <b>Reliabilitas Alpha Cronbach (r<sub>11</sub>):</b> (${analysis.Q} / ${Math.max(1, analysis.Q - 1)}) &times; [1 &minus; (${analysis.sumItemVariances.toFixed(4)} / ${analysis.totalVariance.toFixed(4)})] = <span class="font-extrabold text-blue-700">${analysis.reliabilityAlpha.toFixed(4)} (${analysis.relLabel})</span></div>
+            `;
+
+            document.getElementById('tbodyTab5').innerHTML = analysis.items.map(it => `
+                <tr class="hover:bg-slate-50 align-top">
+                    <td class="p-3 text-center font-bold">Soal ${it.number}<div class="text-[11px] text-blue-700">Kunci: ${it.key}</div></td>
+                    <td class="p-3"><i>P</i> = ${it.correctTotal} / ${analysis.N} = <b>${it.pValue.toFixed(4)}</b><div class="text-[11px] text-slate-500">Kategori: ${it.pCategory}</div></td>
+                    <td class="p-3"><i>DP</i> = (${it.upperCorrect}/${it.groupSize}) &minus; (${it.lowerCorrect}/${it.groupSize}) = <b>${it.dpValue.toFixed(4)}</b><div class="text-[11px] text-slate-500">Kategori: ${it.dpCategory}</div></td>
+                    <td class="p-3"><i>r</i> = ${it.sumDxDy.toFixed(2)} / &radic;(${it.sumDx2.toFixed(2)}&times;${it.sumDy2.toFixed(2)}) = <b>${it.rValue.toFixed(4)}</b><div class="text-[11px] ${it.isValid ? 'text-emerald-600' : 'text-rose-600'}">${it.isValid ? 'Valid (> r tabel)' : 'Tidak Valid'}</div></td>
+                    <td class="p-3">&sigma;<sub>b</sub><sup>2</sup> = ${it.sumDx2.toFixed(3)} / ${analysis.N} = <b>${it.itemVariance.toFixed(4)}</b></td>
+                    <td class="p-3 text-[11px]">${it.activeOpts.map(o => `${o}: ${it.optionCounts[o]}/${analysis.N} (${((it.optionCounts[o] / analysis.N) * 100).toFixed(1)}%)`).join('<br>')}</td>
+                </tr>
+            `).join('');
+        }
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function downloadTemplateExcel() {
+            const header = ['Waktu', 'Nama', 'Kelas', 'Mapel', 'Ujian', 'Guru', 'Nilai'];
+            for (let i = 1; i <= 10; i++) header.push('J' + i);
+
+            const kunci = ['', 'KUNCI JAWABAN', '', '', '', '', '', 'A', 'B', 'C', 'D', 'A', 'B', 'C', 'D', 'A', 'B'];
+            const s1 = ['2026-11-23 08:50:44', 'CONTOH SISWA 1', 'IX-A', 'BAHASA INDONESIA', 'ASAS', 'NAMA GURU, S.Pd.', 80, 'A', 'B', 'C', 'D', 'A', 'B', 'C', 'A', 'A', 'C'];
+            const s2 = ['2026-11-23 08:52:10', 'CONTOH SISWA 2', 'IX-A', 'BAHASA INDONESIA', 'ASAS', 'NAMA GURU, S.Pd.', 60, 'A', 'C', 'C', 'D', 'B', 'B', 'A', 'D', 'A', 'D'];
+            const rows = [header, kunci, s1, s2];
+
+            if (typeof XLSX !== 'undefined' && XLSX.utils) {
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet(rows);
+                XLSX.utils.book_append_sheet(wb, ws, 'Template_Analisis');
+                XLSX.writeFile(wb, 'Template_Analisis_Butir_Soal.xlsx');
+            } else {
+                const blob = createPureXlsxBlob([{ name: 'Template_Analisis', rows }]);
+                triggerBlobDownload(blob, 'Template_Analisis_Butir_Soal.xlsx');
+            }
+            showToast('Template Excel (.xlsx) berhasil diunduh!');
+        }
+
+        function exportExcelReport() {
+            const sub = subjectsData[activeSubjectIndex];
+            const analysis = window._currentAnalysis;
+            if (!sub || !analysis) return;
+
+            const s1Data = [
+                ['LAPORAN ANALISIS TINGKAT KESUKARAN, DAYA PEMBEDA & VALIDITAS'],
+                [`Mapel: ${sub.name} | Kelas: ${sub.kelas} | Ujian: ${sub.examName} | Guru: ${sub.teacherName}`],
+                [],
+                ['No Butir', 'Kunci', 'Bobot', 'Jml Benar', 'Kesukaran (P)', 'Kategori P', 'Daya Beda (DP)', 'Kategori DP', 'Validitas (r)', 'Status Validitas', 'Sebaran Jawaban', 'Rekomendasi', 'Keterangan']
+            ];
+            analysis.items.forEach(it => {
+                s1Data.push([
+                    it.number, it.key, it.weight, it.correctTotal,
+                    Number(it.pValue.toFixed(4)), it.pCategory,
+                    Number(it.dpValue.toFixed(4)), it.dpCategory,
+                    Number(it.rValue.toFixed(4)), it.isValid ? 'Valid' : 'Tidak Valid',
+                    it.optSummary, it.recommendation, it.recReason
+                ]);
+            });
+
+            const s2Data = [
+                ['ANALISIS EFEKTIVITAS PENGECOH (DISTRAKTOR)'],
+                [],
+                ['No Butir', 'Kunci', 'Opsi A', 'Opsi B', 'Opsi C', 'Opsi D', 'Opsi E', 'Status Pengecoh']
+            ];
+            analysis.items.forEach(it => {
+                const fmt = (o) => `${it.optionCounts[o] || 0} (${(((it.optionCounts[o] || 0) / analysis.N) * 100).toFixed(1)}%)`;
+                s2Data.push([
+                    it.number, it.key, fmt('A'), fmt('B'), fmt('C'), fmt('D'), fmt('E'),
+                    it.distractorEffective ? 'Efektif (>= 5%)' : `Lemah: ${it.weakDistractors.join(', ')}`
+                ]);
+            });
+
+            const s3Data = [
+                ['REKAPITULASI NILAI & PERINGKAT PESERTA DIDIK'],
+                [],
+                ['Peringkat', 'Nama Peserta Didik', 'Kelompok Analisis', 'Jumlah Benar', 'Skor Mentah', 'Nilai Akhir', 'Status KKM']
+            ];
+            analysis.ranked.forEach(st => {
+                s3Data.push([st.rank, st.name, st.groupLabel, st.correctCount, st.rawScore, Number(st.finalGrade.toFixed(2)), st.passed ? 'TUNTAS' : 'BELUM TUNTAS']);
+            });
+
+            const mHeader = ['No', 'Nama Siswa'];
+            const mKunci = ['', 'KUNCI JAWABAN'];
+            for (let q = 0; q < sub.questionCount; q++) {
+                mHeader.push('J' + (q + 1));
+                mKunci.push(sub.keys[q]);
+            }
+            mHeader.push('Skor Total', 'Nilai Akhir');
+            mKunci.push('', '');
+
+            const s4Data = [mHeader, mKunci];
+            analysis.studentResults.forEach((st, idx) => {
+                const row = [idx + 1, st.name, ...st.answers, st.rawScore, Number(st.finalGrade.toFixed(2))];
+                s4Data.push(row);
+            });
+
+            const s5Data = [
+                ['RINCIAN LANGKAH PERHITUNGAN ANALISIS BUTIR SOAL'],
+                [`N = ${analysis.N} | Kelompok Atas/Bawah = ${analysis.groupSize} | Reliabilitas Alpha (r11) = ${analysis.reliabilityAlpha.toFixed(4)} (${analysis.relLabel})`],
+                [],
+                ['Butir', 'Kunci', 'Langkah 1: Kesukaran (P = B/JS)', 'Langkah 2: Daya Beda (DP)', 'Langkah 3: Validitas (rxy)', 'Langkah 4: Varians Butir', 'Langkah 5: Sebaran Pengecoh']
+            ];
+            analysis.items.forEach(it => {
+                s5Data.push([
+                    `Soal ${it.number}`,
+                    it.key,
+                    `P = ${it.correctTotal} / ${analysis.N} = ${it.pValue.toFixed(4)} (${it.pCategory})`,
+                    `DP = (${it.upperCorrect}/${it.groupSize}) - (${it.lowerCorrect}/${it.groupSize}) = ${it.dpValue.toFixed(4)} (${it.dpCategory})`,
+                    `r = ${it.sumDxDy.toFixed(2)} / sqrt(${it.sumDx2.toFixed(2)}*${it.sumDy2.toFixed(2)}) = ${it.rValue.toFixed(4)}`,
+                    `Var = ${it.sumDx2.toFixed(3)} / ${analysis.N} = ${it.itemVariance.toFixed(4)}`,
+                    it.optSummary
+                ]);
+            });
+
+            const safeName = sub.name.replace(/[^a-zA-Z0-9_-]/g, '_');
+            const outFilename = `Analisis_Butir_Soal_5_Sheet_${safeName}.xlsx`;
+
+            if (typeof XLSX !== 'undefined' && XLSX.utils) {
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1Data), '1.Kesukaran_DP_Validitas');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2Data), '2.Efektivitas_Pengecoh');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s3Data), '3.Rekap_Nilai_Siswa');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s4Data), '4.Matriks_Jawaban');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s5Data), '5.Langkah_Perhitungan');
+                XLSX.writeFile(wb, outFilename);
+            } else {
+                const blob = createPureXlsxBlob([
+                    { name: '1.Kesukaran_DP_Validitas', rows: s1Data },
+                    { name: '2.Efektivitas_Pengecoh', rows: s2Data },
+                    { name: '3.Rekap_Nilai_Siswa', rows: s3Data },
+                    { name: '4.Matriks_Jawaban', rows: s4Data },
+                    { name: '5.Langkah_Perhitungan', rows: s5Data }
+                ]);
+                triggerBlobDownload(blob, outFilename);
+            }
+            showToast('File Excel (5 Sheet Lengkap) berhasil diunduh!');
+        }
+
+        function exportWordReport() {
+            const sub = subjectsData[activeSubjectIndex];
+            const analysis = window._currentAnalysis;
+            if (!sub || !analysis) return;
+
+            const schoolTitle = (sub.schoolName && sub.schoolName !== '-') ? sub.schoolName.toUpperCase() : 'SATUAN PENDIDIKAN / SEKOLAH';
+            const yearNow = new Date().getFullYear();
+
+            const part1Rows = analysis.items.map(it => `
+                <tr>
+                    <td style="text-align:center;"><b>${it.number}</b></td>
+                    <td style="text-align:center;"><b>${it.key}</b></td>
+                    <td style="text-align:center;">${it.weight}</td>
+                    <td style="text-align:center;">${it.correctTotal}/${analysis.N}</td>
+                    <td style="text-align:center;"><b>${it.pValue.toFixed(2)}</b><br/><i>(${it.pCategory})</i></td>
+                    <td style="text-align:center;"><b>${it.dpValue.toFixed(2)}</b><br/><i>(${it.dpCategory})</i></td>
+                    <td style="text-align:center;"><b>${it.rValue.toFixed(2)}</b><br/><i>(${it.isValid ? 'Valid' : 'Tidak Valid'})</i></td>
+                    <td>${it.optSummary}</td>
+                    <td style="text-align:center;"><b>${it.recommendation}</b><br/><span style="font-size:8pt;">${it.recReason}</span></td>
+                </tr>
+            `).join('');
+
+            const part2Rows = analysis.items.map(it => {
+                const fmtOpt = (o) => {
+                    const cnt = it.optionCounts[o] || 0;
+                    const pct = analysis.N > 0 ? (cnt / analysis.N) * 100 : 0;
+                    const isKey = it.key === o;
+                    return isKey
+                        ? `<td style="text-align:center; background:#dcfce7;"><b>${cnt} (${pct.toFixed(1)}%)</b><br/><i>[KUNCI]</i></td>`
+                        : `<td style="text-align:center; ${pct < 5 ? 'background:#fef3c7;' : ''}">${cnt} (${pct.toFixed(1)}%)</td>`;
+                };
+                return `
+                    <tr>
+                        <td style="text-align:center;"><b>${it.number}</b></td>
+                        <td style="text-align:center;"><b>${it.key}</b></td>
+                        ${fmtOpt('A')}
+                        ${fmtOpt('B')}
+                        ${fmtOpt('C')}
+                        ${fmtOpt('D')}
+                        ${fmtOpt('E')}
+                        <td>${it.distractorEffective ? '<b>Efektif</b> (&ge; 5%)' : '<b>Revisi Pengecoh:</b> ' + it.weakDistractors.join(', ')}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const part3Rows = analysis.ranked.map(st => `
+                <tr>
+                    <td style="text-align:center;"><b>${st.rank}</b></td>
+                    <td>${st.name}</td>
+                    <td style="text-align:center;">${st.groupLabel}</td>
+                    <td style="text-align:center;">${st.correctCount} / ${analysis.Q}</td>
+                    <td style="text-align:center;">${st.rawScore}</td>
+                    <td style="text-align:center;"><b>${st.finalGrade.toFixed(1)}</b></td>
+                    <td style="text-align:center;"><b>${st.passed ? 'TUNTAS' : 'BELUM TUNTAS'}</b></td>
+                </tr>
+            `).join('');
+
+            let thCols = '<th>No</th><th style="text-align:left; min-width:110pt;">Nama Peserta Didik</th>';
+            let kunciCols = '<td style="text-align:center;">-</td><td><b>KUNCI JAWABAN</b></td>';
+            for (let q = 0; q < sub.questionCount; q++) {
+                thCols += `<th>${q + 1}</th>`;
+                kunciCols += `<td style="text-align:center; background:#fef9c3;"><b>${sub.keys[q]}</b></td>`;
+            }
+            thCols += '<th>Skor</th><th>Nilai</th>';
+            kunciCols += '<td style="text-align:center;">-</td><td style="text-align:center;">-</td>';
+
+            const studentMatrixRows = analysis.studentResults.map((st, sIdx) => {
+                let tds = `<td style="text-align:center;">${sIdx + 1}</td><td style="white-space:nowrap;">${st.name}</td>`;
+                for (let q = 0; q < sub.questionCount; q++) {
+                    const ans = st.answers[q] || '-';
+                    const ok = st.itemScores[q] > 0;
+                    tds += `<td style="text-align:center; ${ok ? 'background:#dcfce7; font-weight:bold;' : 'color:#b91c1c;'}">${ans}</td>`;
+                }
+                tds += `<td style="text-align:center;"><b>${st.rawScore}</b></td><td style="text-align:center;"><b>${st.finalGrade.toFixed(1)}</b></td>`;
+                return `<tr>${tds}</tr>`;
+            }).join('');
+
+            const matrixFontSize = sub.questionCount > 35 ? '6.5pt' : sub.questionCount > 25 ? '7.5pt' : '8.5pt';
+            const part4UnifiedTable = `
+                <table class="grid matrix-grid" style="font-size:${matrixFontSize};">
+                    <thead><tr>${thCols}</tr></thead>
+                    <tbody>
+                        <tr>${kunciCols}</tr>
+                        ${studentMatrixRows}
+                    </tbody>
+                </table>
+            `;
+
+            const part5Rows = analysis.items.map(it => `
+                <tr>
+                    <td style="text-align:center;"><b>${it.number}</b><br/>(Kunci: ${it.key})</td>
+                    <td><i>P</i> = ${it.correctTotal} / ${analysis.N} = <b>${it.pValue.toFixed(4)}</b><br/>(${it.pCategory})</td>
+                    <td><i>DP</i> = (${it.upperCorrect}/${it.groupSize}) &minus; (${it.lowerCorrect}/${it.groupSize})<br/>= ${(it.upperCorrect / it.groupSize).toFixed(3)} &minus; ${(it.lowerCorrect / it.groupSize).toFixed(3)} = <b>${it.dpValue.toFixed(4)}</b></td>
+                    <td><i>r</i> = ${it.sumDxDy.toFixed(2)} / &radic;(${it.sumDx2.toFixed(2)}&times;${it.sumDy2.toFixed(2)})<br/>= <b>${it.rValue.toFixed(4)}</b> (${it.isValid ? 'Valid' : 'Tidak Valid'})</td>
+                    <td>&sigma;<sub>b</sub><sup>2</sup> = ${it.sumDx2.toFixed(3)} / ${analysis.N}<br/>= <b>${it.itemVariance.toFixed(4)}</b></td>
+                    <td>${it.activeOpts.map(o => `${o}: ${it.optionCounts[o]}/${analysis.N} (${((it.optionCounts[o] / analysis.N) * 100).toFixed(1)}%)`).join('<br/>')}</td>
+                </tr>
+            `).join('');
+
+            const docHtml = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>Laporan Lengkap Analisis Butir Soal - ${sub.name}</title>
+                    <style>
+                        @page SectionPortrait { size: 21cm 29.7cm; margin: 1.8cm; mso-page-orientation: portrait; }
+                        @page SectionLandscape { size: 29.7cm 21cm; margin: 1.2cm 1.0cm; mso-page-orientation: landscape; }
+                        div.SectionPortrait { page: SectionPortrait; }
+                        div.SectionLandscape { page: SectionLandscape; }
+                        body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.4; color: #111827; }
+                        .toc-header-box { border-bottom: 2.5px solid #1e3a8a; padding-bottom: 10pt; margin-bottom: 14pt; text-align: center; }
+                        .toc-school { font-size: 13pt; font-weight: bold; color: #1e3a8a; text-transform: uppercase; }
+                        .toc-doc-title { font-size: 15pt; font-weight: bold; text-transform: uppercase; color: #0f172a; margin: 4pt 0; }
+                        .toc-sub { font-size: 10pt; font-style: italic; color: #475569; }
+                        table.meta { width: 100%; margin: 10pt 0 18pt 0; border-collapse: collapse; text-align: left; font-size: 10.5pt; background: #f8fafc; border: 1px solid #cbd5e1; }
+                        table.meta td { border: 1px solid #cbd5e1; padding: 4.5pt 8pt; }
+                        table.toc-table { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin-top: 8pt; }
+                        table.toc-table th { background: #1e3a8a; color: #ffffff; padding: 6pt 8pt; border: 1px solid #1e3a8a; text-align: left; }
+                        table.toc-table td { border: 1px solid #94a3b8; padding: 6pt 8pt; vertical-align: top; }
+                        h1.sec-title { font-size: 13pt; text-align: center; text-transform: uppercase; border-bottom: 2px solid #111827; padding-bottom: 4pt; margin-bottom: 10pt; }
+                        .formula { background: #f8fafc; border: 1px solid #cbd5e1; padding: 7pt 10pt; margin: 6pt 0; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 10pt; }
+                        table.grid { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-top: 6pt; }
+                        table.grid th, table.grid td { border: 1px solid #475569; padding: 3.5pt 4.5pt; vertical-align: top; }
+                        table.grid th { background: #e2e8f0; text-align: center; font-weight: bold; }
+                        table.matrix-grid th, table.matrix-grid td { padding: 2pt 1.8pt; vertical-align: middle; }
+                    </style>
+                </head>
+                <body>
+                    <div class="SectionPortrait">
+                        <div class="toc-header-box">
+                            <div class="toc-school">${schoolTitle} &bull; TAHUN PELAJARAN ${yearNow}/${yearNow + 1}</div>
+                            <div class="toc-doc-title">LAPORAN ANALISIS BUTIR SOAL &amp; EVALUASI HASIL BELAJAR</div>
+                            <div class="toc-sub">Validitas &bull; Reliabilitas &bull; Tingkat Kesukaran &bull; Daya Pembeda &bull; Efektivitas Pengecoh</div>
+                        </div>
+
+                        <table class="meta">
+                            <tr>
+                                <td width="22%"><b>Mata Pelajaran</b></td><td width="28%">${sub.name}</td>
+                                <td width="22%"><b>Kelas / Rombel</b></td><td width="28%">${sub.kelas}</td>
+                            </tr>
+                            <tr>
+                                <td><b>Jenis Ujian</b></td><td>${sub.examName}</td>
+                                <td><b>Guru Pengampu</b></td><td>${sub.teacherName}</td>
+                            </tr>
+                            <tr>
+                                <td><b>Jumlah Peserta / Soal</b></td><td>${analysis.N} Siswa / ${analysis.Q} Butir</td>
+                                <td><b>Reliabilitas (r<sub>11</sub>)</b></td><td><b>${analysis.reliabilityAlpha.toFixed(4)}</b> (${analysis.relLabel})</td>
+                            </tr>
+                            <tr>
+                                <td><b>Rata-Rata Nilai</b></td><td>${analysis.avgGrade.toFixed(2)} (KKM: ${analysis.kkm})</td>
+                                <td><b>Ketuntasan Klasikal</b></td><td>${analysis.passedCount} dari ${analysis.N} Siswa (${((analysis.passedCount / analysis.N) * 100).toFixed(1)}%)</td>
+                            </tr>
+                        </table>
+
+                        <h1 class="sec-title">DAFTAR ISI DOKUMEN</h1>
+                        <table class="toc-table">
+                            <thead>
+                                <tr>
+                                    <th width="14%" style="text-align:center;">Bagian</th>
+                                    <th width="42%">Judul Komponen Laporan</th>
+                                    <th width="30%">Cakupan Isi &amp; Keterangan</th>
+                                    <th width="14%" style="text-align:center;">Orientasi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td style="text-align:center;"><b>Bagian 1</b></td>
+                                    <td><b>Analisis Tingkat Kesukaran, Daya Pembeda &amp; Validitas</b></td>
+                                    <td>Indeks kesukaran (<i>P</i>), daya beda (<i>DP</i>), koefisien validitas (<i>r</i>), sebaran opsi, serta keputusan butir (Diterima/Revisi/Ditolak).</td>
+                                    <td style="text-align:center;">Portrait</td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:center;"><b>Bagian 2</b></td>
+                                    <td><b>Analisis Efektivitas Pengecoh (Distraktor)</b></td>
+                                    <td>Distribusi jumlah dan persentase pemilih tiap opsi jawaban (A&ndash;E) beserta identifikasi pengecoh lemah (&lt; 5%).</td>
+                                    <td style="text-align:center;">Portrait</td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:center;"><b>Bagian 3</b></td>
+                                    <td><b>Rekapitulasi Nilai &amp; Peringkat Peserta Didik</b></td>
+                                    <td>Daftar peringkat seluruh peserta didik, pembagian kelompok atas/bawah, jumlah benar, skor mentah, nilai akhir, dan status KKM.</td>
+                                    <td style="text-align:center;">Portrait</td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:center;"><b>Bagian 4</b></td>
+                                    <td><b>Matriks Tabulasi Jawaban Peserta Didik &amp; Kunci Jawaban</b></td>
+                                    <td>Tabulasi lengkap seluruh respon peserta didik pada butir 1 s.d. ${sub.questionCount} dalam satu tabel utuh menyambung beserta kunci jawaban.</td>
+                                    <td style="text-align:center;">Landscape</td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:center;"><b>Bagian 5</b></td>
+                                    <td><b>Rumus &amp; Rincian Langkah Perhitungan per Butir</b></td>
+                                    <td>Penjabaran matematis langkah demi langkah untuk setiap butir soal (<i>P</i>, <i>DP</i>, <i>r</i><sub>xy</sub>, varians butir &sigma;<sub>b</sub><sup>2</sup>, dan reliabilitas <i>r</i><sub>11</sub>).</td>
+                                    <td style="text-align:center;">Portrait</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <br clear="all" style="page-break-before:always" />
+
+                        <h1 class="sec-title">BAGIAN 1: ANALISIS TINGKAT KESUKARAN, DAYA PEMBEDA &amp; VALIDITAS</h1>
+                        <table class="grid">
+                            <thead>
+                                <tr>
+                                    <th width="5%">No</th>
+                                    <th width="6%">Kunci</th>
+                                    <th width="6%">Bobot</th>
+                                    <th width="8%">Benar</th>
+                                    <th width="12%">Kesukaran (P)</th>
+                                    <th width="13%">Daya Beda (DP)</th>
+                                    <th width="12%">Validitas (r)</th>
+                                    <th width="21%">Sebaran Opsi</th>
+                                    <th width="17%">Rekomendasi</th>
+                                </tr>
+                            </thead>
+                            <tbody>${part1Rows}</tbody>
+                        </table>
+
+                        <br clear="all" style="page-break-before:always" />
+
+                        <h1 class="sec-title">BAGIAN 2: ANALISIS EFEKTIVITAS PENGECOH (DISTRAKTOR)</h1>
+                        <p style="font-size:9.5pt;">Kriteria: Opsi pengecoh (selain kunci) dinyatakan efektif apabila dipilih oleh <b>minimal 5%</b> peserta tes.</p>
+                        <table class="grid">
+                            <thead>
+                                <tr>
+                                    <th width="6%">No</th>
+                                    <th width="7%">Kunci</th>
+                                    <th width="13%">Opsi A</th>
+                                    <th width="13%">Opsi B</th>
+                                    <th width="13%">Opsi C</th>
+                                    <th width="13%">Opsi D</th>
+                                    <th width="13%">Opsi E</th>
+                                    <th width="22%">Status Pengecoh</th>
+                                </tr>
+                            </thead>
+                            <tbody>${part2Rows}</tbody>
+                        </table>
+
+                        <br clear="all" style="page-break-before:always" />
+
+                        <h1 class="sec-title">BAGIAN 3: REKAPITULASI NILAI &amp; PERINGKAT PESERTA DIDIK</h1>
+                        <p style="font-size:9.5pt;">KKM: <b>${analysis.kkm}</b> | Rata-Rata Kelas: <b>${analysis.avgGrade.toFixed(2)}</b> | Ketuntasan: <b>${analysis.passedCount} dari ${analysis.N} siswa (${((analysis.passedCount / analysis.N) * 100).toFixed(1)}%)</b></p>
+                        <table class="grid">
+                            <thead>
+                                <tr>
+                                    <th width="8%">Peringkat</th>
+                                    <th width="32%">Nama Peserta Didik</th>
+                                    <th width="18%">Kelompok Analisis</th>
+                                    <th width="11%">Jml Benar</th>
+                                    <th width="9%">Skor</th>
+                                    <th width="10%">Nilai Akhir</th>
+                                    <th width="12%">Status KKM</th>
+                                </tr>
+                            </thead>
+                            <tbody>${part3Rows}</tbody>
+                        </table>
+                    </div>
+
+                    <br clear="all" style="mso-break-type:section-break" />
+
+                    <div class="SectionLandscape">
+                        <h1 class="sec-title">BAGIAN 4: MATRIKS TABULASI JAWABAN PESERTA DIDIK &amp; KUNCI JAWABAN (1 TABEL UTUH)</h1>
+                        ${part4UnifiedTable}
+                    </div>
+
+                    <br clear="all" style="mso-break-type:section-break" />
+
+                    <div class="SectionPortrait">
+                        <h1 class="sec-title">BAGIAN 5: RUMUS &amp; RINCIAN LANGKAH PERHITUNGAN PER BUTIR</h1>
+                        <div class="formula">
+                            <b>1. Tingkat Kesukaran (<i>P</i>):</b> <i>P</i> = <i>B</i> / <i>JS</i> &nbsp;|&nbsp;
+                            <b>2. Daya Pembeda (<i>DP</i>):</b> <i>DP</i> = (<i>B</i><sub>A</sub>/<i>J</i><sub>A</sub>) &minus; (<i>B</i><sub>B</sub>/<i>J</i><sub>B</sub>) &nbsp;|&nbsp;
+                            <b>3. Validitas (<i>r</i><sub>xy</sub>):</b> <i>r</i><sub>xy</sub> = &Sigma;(<i>dx</i>&middot;<i>dy</i>) / &radic;(&Sigma;<i>dx</i><sup>2</sup>&middot;&Sigma;<i>dy</i><sup>2</sup>) (<i>r</i><sub>tabel</sub> = ${analysis.rTable})<br/>
+                            <b>4. Reliabilitas Alpha (<i>r</i><sub>11</sub>):</b> <i>r</i><sub>11</sub> = [${analysis.Q}/${Math.max(1, analysis.Q - 1)}] &times; [1 &minus; (${analysis.sumItemVariances.toFixed(4)}/${analysis.totalVariance.toFixed(4)})] = <b>${analysis.reliabilityAlpha.toFixed(4)}</b> (${analysis.relLabel})
+                        </div>
+                        <table class="grid">
+                            <thead>
+                                <tr>
+                                    <th width="9%">Butir</th>
+                                    <th width="17%">Langkah 1: Kesukaran (P)</th>
+                                    <th width="21%">Langkah 2: Daya Beda (DP)</th>
+                                    <th width="21%">Langkah 3: Validitas (r)</th>
+                                    <th width="13%">Langkah 4: Varians (&sigma;<sub>b</sub><sup>2</sup>)</th>
+                                    <th width="19%">Langkah 5: Pengecoh</th>
+                                </tr>
+                            </thead>
+                            <tbody>${part5Rows}</tbody>
+                        </table>
+                    </div>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+            const safeName = sub.name.replace(/[^a-zA-Z0-9_-]/g, '_');
+            triggerBlobDownload(blob, `Laporan_Lengkap_5_Bagian_${safeName}.doc`);
+            showToast('Laporan Word (.doc) lengkap dengan tabulasi 1 tabel utuh berhasil diunduh!');
+        }
+
+        // Pulihkan otomatis data analisis terakhir yang tersimpan secara offline
+        window.addEventListener('DOMContentLoaded', restoreStateOffline);
+    </script>
+</body>
+</html>
