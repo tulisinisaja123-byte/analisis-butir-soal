@@ -41,7 +41,6 @@
         table { border-collapse: collapse; width: 100%; }
         button { cursor: pointer; }
         .hidden { display: none !important; }
-        /* Custom subtle scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f8fafc; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -52,6 +51,117 @@
 
     <!-- Toast Notification -->
     <div id="toastBox" class="fixed bottom-6 right-6 z-50 hidden bg-slate-900/95 backdrop-blur-md text-white text-xs sm:text-sm font-medium px-4 py-3.5 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center gap-2.5 transition-all"></div>
+
+    <!-- Modal Konfirmasi Skor / Bobot Soal Sebelum Preview Analisis -->
+    <div id="scoreConfirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border border-slate-200 max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white p-5 sm:p-6">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">
+                            Konfirmasi Pembobotan &amp; Rubrik
+                        </span>
+                        <h2 id="modalSubjectTitle" class="text-lg sm:text-xl font-extrabold tracking-tight mt-1.5">Konfirmasi Skor Butir Soal</h2>
+                        <p id="modalSubjectDesc" class="text-xs text-slate-300 mt-1">Periksa apakah pembagian skor per butir sudah sesuai sebelum menampilkan pratinjau hasil analisis.</p>
+                    </div>
+                    <button type="button" onclick="confirmAndProceedAnalysis()" class="text-slate-300 hover:text-white p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition" title="Lanjutkan">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                <div class="bg-blue-50/80 border border-blue-200/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-slate-700">Total Skor Maksimal Saat Ini:</div>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span id="modalTotalScoreDisplay" class="text-2xl font-extrabold font-mono-num text-blue-700">100</span>
+                            <span id="modalScorePerItemHint" class="text-xs font-medium text-slate-600">(40 soal &times; 2.5 poin = 100)</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="applyModalPreset('TOTAL_100')" class="px-3 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition">
+                            Auto-Skala Total = 100
+                        </button>
+                        <button type="button" onclick="applyModalPreset('UNIT_1')" class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+                            Skor Dasar (1 / Soal)
+                        </button>
+                        <button type="button" onclick="applyModalPreset('CUSTOM_ALL')" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">
+                            Set Semua Sama...
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-700">Rincian Kunci &amp; Skor per Butir (Klik angka untuk ubah manual):</span>
+                        <span class="text-[11px] text-slate-500">Otomatis membentuk rubrik penskoran</span>
+                    </div>
+                    <div id="modalItemsGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-[300px] overflow-y-auto p-2 bg-slate-50 rounded-2xl border border-slate-200"></div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 border-t border-slate-200 px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <span class="text-[11px] text-slate-500">Untuk soal esai manual, skor tiap siswa dapat diinput di <b>Tab 4</b>.</span>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="applyModalPreset('TOTAL_100')" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">
+                        Reset Otomatis (Total 100)
+                    </button>
+                    <button type="button" onclick="confirmAndProceedAnalysis()" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-blue-600 to-indigo-700 text-white hover:from-blue-700 hover:to-indigo-800 shadow-md shadow-blue-600/20 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        Skor Sudah Benar, Lanjut Preview
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Input Skor Esai Manual per Butir & Siswa -->
+    <div id="essayGradingModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border border-slate-200 max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-gradient-to-r from-indigo-900 via-blue-900 to-slate-900 text-white p-5 sm:p-6 flex items-center justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">
+                        Koreksi Manual Soal Esai / Uraian
+                    </span>
+                    <h2 class="text-lg sm:text-xl font-extrabold tracking-tight mt-1">Input Skor Perolehan Esai Peserta Didik</h2>
+                    <p class="text-xs text-slate-300 mt-0.5">Baca teks jawaban peserta didik lalu masukkan skor perolehannya (otomatis memperbarui Skor Esai, Nilai Akhir, Validitas &amp; Reliabilitas).</p>
+                </div>
+                <button type="button" onclick="closeEssayGradingModal()" class="text-slate-300 hover:text-white p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <label for="essayQuestionSelect" class="text-xs font-bold text-slate-700">Pilih Nomor Soal Esai:</label>
+                    <select id="essayQuestionSelect" onchange="renderEssayGradingList()" class="px-3.5 py-2 text-xs font-bold text-blue-700 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30"></select>
+                </div>
+                <div id="essayQuestionRubricHint" class="text-[11px] text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-slate-200 max-w-xl"></div>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+                <table class="w-full text-left border-collapse text-xs border border-slate-200 rounded-xl overflow-hidden">
+                    <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                        <tr>
+                            <th class="p-3 text-center w-12">No</th>
+                            <th class="p-3 w-48">Nama Peserta Didik</th>
+                            <th class="p-3">Teks Jawaban Esai Peserta Didik</th>
+                            <th class="p-3 text-center w-32">Input Skor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="essayGradingTbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+
+            <div class="bg-slate-50 border-t border-slate-200 px-5 py-3.5 flex items-center justify-between">
+                <span class="text-[11px] text-slate-500">Setiap angka skor yang Anda ketik langsung tersimpan &amp; dihitung otomatis.</span>
+                <button type="button" onclick="closeEssayGradingModal()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+                    Selesai &amp; Lihat Hasil Analisis
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Header Utama Glassmorphism -->
     <header class="bg-white/85 backdrop-blur-xl border-b border-slate-200/80 sticky top-0 z-30 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
@@ -109,7 +219,7 @@
                     </div>
                     <div class="text-center sm:text-left">
                         <p class="text-sm font-bold text-slate-900 group-hover:text-blue-700 transition-colors">Unggah File Excel Jawaban Peserta Didik (.xlsx / .xls / .csv)</p>
-                        <p id="uploadedFileStatus" class="text-xs text-slate-500 mt-1 leading-relaxed">Mendukung format kolom <span class="font-semibold text-blue-700 bg-blue-100/70 px-1.5 py-0.5 rounded">Waktu | Nama | Kelas | Mapel | Ujian | Guru | Nilai | J1..Jn</span> secara otomatis maupun mode offline penuh.</p>
+                        <p id="uploadedFileStatus" class="text-xs text-slate-500 mt-1 leading-relaxed">Mendukung format kolom <span class="font-semibold text-blue-700 bg-blue-100/70 px-1.5 py-0.5 rounded">Waktu | Nama | Kelas | Mapel | Ujian | Guru | Nilai | J1..Jn</span> (PG, Esai Manual/Otomatis, maupun Campuran).</p>
                     </div>
                     <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFilesUpload(event)">
                 </div>
@@ -136,10 +246,20 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Sheet / Mapel:</span>
                     <div id="subjectTabsList" class="flex flex-wrap gap-2"></div>
                 </div>
-                <button type="button" onclick="clearSavedOfflineData()" class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                    Hapus Cache Offline
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btnOpenEssayModalTop" onclick="openEssayGradingModal()" class="hidden inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 hover:text-amber-900 bg-amber-100/90 hover:bg-amber-200/80 border border-amber-300 px-3 py-1 rounded-lg transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        Input / Cek Skor Esai (<span id="essayCountBadgeTop">0</span> Soal)
+                    </button>
+                    <button type="button" onclick="openScoreConfirmationModal()" class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                        Atur Ulang Bobot Soal
+                    </button>
+                    <button type="button" onclick="clearSavedOfflineData()" class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        Hapus Cache Offline
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -177,8 +297,8 @@
                             <div id="metaSiswaCount" class="text-base sm:text-lg font-extrabold font-mono-num text-white mt-0.5">0 Siswa</div>
                         </div>
                         <div class="bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/15">
-                            <div class="text-slate-300 text-[11px]">Jumlah Butir</div>
-                            <div id="metaSoalCount" class="text-base sm:text-lg font-extrabold font-mono-num text-white mt-0.5">0 Soal</div>
+                            <div class="text-slate-300 text-[11px]">Jumlah Butir &amp; Skor Maks</div>
+                            <div id="metaSoalCount" class="text-base sm:text-lg font-extrabold font-mono-num text-white mt-0.5">0 Soal (100)</div>
                         </div>
                     </div>
                 </div>
@@ -236,13 +356,13 @@
                         1. Kesukaran, Daya Beda &amp; Validitas
                     </button>
                     <button type="button" id="tabBtn2" onclick="switchTab(2)" class="px-4 py-2.5 rounded-xl border text-xs sm:text-sm whitespace-nowrap transition-all tab-inactive">
-                        2. Efektivitas Pengecoh (Distraktor)
+                        2. Pengecoh PG &amp; Sebaran Esai
                     </button>
                     <button type="button" id="tabBtn3" onclick="switchTab(3)" class="px-4 py-2.5 rounded-xl border text-xs sm:text-sm whitespace-nowrap transition-all tab-inactive">
                         3. Rekap Nilai &amp; Peringkat Siswa
                     </button>
                     <button type="button" id="tabBtn4" onclick="switchTab(4)" class="px-4 py-2.5 rounded-xl border text-xs sm:text-sm whitespace-nowrap transition-all tab-inactive">
-                        4. Matriks Jawaban &amp; Edit Kunci
+                        4. Matriks Jawaban, Skor per Jenis &amp; Rubrik
                     </button>
                     <button type="button" id="tabBtn5" onclick="switchTab(5)" class="px-4 py-2.5 rounded-xl border text-xs sm:text-sm whitespace-nowrap transition-all tab-inactive">
                         5. Langkah &amp; Rincian Perhitungan
@@ -270,11 +390,11 @@
                                     <th class="p-3.5 text-center">No</th>
                                     <th class="p-3.5 text-center">Kunci</th>
                                     <th class="p-3.5 text-center">Bobot</th>
-                                    <th class="p-3.5 text-center">Benar</th>
+                                    <th class="p-3.5 text-center">Benar / Capaian</th>
                                     <th class="p-3.5 text-center">Kesukaran (P)</th>
                                     <th class="p-3.5 text-center">Daya Beda (DP)</th>
                                     <th class="p-3.5 text-center">Validitas (r)</th>
-                                    <th class="p-3.5">Sebaran Jawaban</th>
+                                    <th class="p-3.5">Sebaran Jawaban / Skor</th>
                                     <th class="p-3.5 text-center">Rekomendasi</th>
                                 </tr>
                             </thead>
@@ -283,28 +403,61 @@
                     </div>
                 </div>
 
-                <!-- TAB 2: Efektivitas Pengecoh -->
-                <div id="tabPanel2" class="hidden p-5 sm:p-6 space-y-4">
-                    <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
-                        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <div><b>Kriteria Efektivitas Pengecoh (Distraktor):</b> Setiap opsi selain kunci jawaban dinyatakan berfungsi efektif apabila dipilih oleh <b>minimal 5%</b> dari total peserta tes.</div>
+                <!-- TAB 2: Efektivitas Pengecoh PG & Sebaran Capaian Esai (Terpisah Rapi) -->
+                <div id="tabPanel2" class="hidden p-5 sm:p-6 space-y-6">
+                    <!-- Sub-Bagian 2A: Khusus Butir Pilihan Ganda -->
+                    <div id="tab2McqSection" class="space-y-3">
+                        <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <div><b>Sub-Bagian 2A &mdash; Analisis Efektivitas Pengecoh (Khusus Pilihan Ganda):</b> Setiap opsi selain kunci dinyatakan berfungsi efektif apabila dipilih oleh <b>minimal 5%</b> dari total peserta tes.</div>
+                            </div>
+                            <span id="tab2McqSummaryBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-amber-900 border border-amber-300">0 Butir PG</span>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 rounded-2xl shadow-2xs">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px] font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3.5 text-center w-14">No</th>
+                                        <th class="p-3.5 text-center w-16">Kunci</th>
+                                        <th class="p-3.5 text-center">Opsi A</th>
+                                        <th class="p-3.5 text-center">Opsi B</th>
+                                        <th class="p-3.5 text-center">Opsi C</th>
+                                        <th class="p-3.5 text-center">Opsi D</th>
+                                        <th class="p-3.5 text-center">Opsi E</th>
+                                        <th class="p-3.5">Status Keefektifan Pengecoh</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyTab2" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
                     </div>
-                    <div class="overflow-x-auto border border-slate-200 rounded-2xl shadow-2xs">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px] font-bold border-b border-slate-200">
-                                <tr>
-                                    <th class="p-3.5 text-center">No</th>
-                                    <th class="p-3.5 text-center">Kunci</th>
-                                    <th class="p-3.5 text-center">Opsi A</th>
-                                    <th class="p-3.5 text-center">Opsi B</th>
-                                    <th class="p-3.5 text-center">Opsi C</th>
-                                    <th class="p-3.5 text-center">Opsi D</th>
-                                    <th class="p-3.5 text-center">Opsi E</th>
-                                    <th class="p-3.5">Status Keefektifan Pengecoh</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbodyTab2" class="divide-y divide-slate-100"></tbody>
-                        </table>
+
+                    <!-- Sub-Bagian 2B: Khusus Butir Uraian / Esai / Isian (Hanya muncul bila ada soal non-PG) -->
+                    <div id="tab2EssaySection" class="hidden space-y-3 pt-2 border-t border-slate-200">
+                        <div class="bg-indigo-50/80 border border-indigo-200/80 rounded-2xl p-3.5 text-xs text-indigo-950 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                <div><b>Sub-Bagian 2B &mdash; Distribusi Capaian Skor Butir Uraian / Esai (Non-PG):</b> Butir uraian tidak menggunakan opsi pengecoh A&ndash;E, melainkan dievaluasi melalui rentang skor perolehan, rata-rata skor, dan tingkat penguasaan peserta didik.</div>
+                            </div>
+                            <span id="tab2EssaySummaryBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-indigo-800 border border-indigo-300">0 Butir Esai</span>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 rounded-2xl shadow-2xs">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px] font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3.5 text-center w-14">No</th>
+                                        <th class="p-3.5 text-center w-24">Mode / Kunci</th>
+                                        <th class="p-3.5 text-center w-24">Skor Maks</th>
+                                        <th class="p-3.5 text-center">Skor Min &ndash; Maks Siswa</th>
+                                        <th class="p-3.5 text-center">Rata-Rata Skor (&mu;)</th>
+                                        <th class="p-3.5 text-center">Tingkat Penguasaan</th>
+                                        <th class="p-3.5">Evaluasi Sebaran Skor Uraian</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyTab2Essay" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
@@ -317,7 +470,7 @@
                                     <th class="p-3.5 text-center">Peringkat</th>
                                     <th class="p-3.5">Nama Peserta Didik</th>
                                     <th class="p-3.5 text-center">Kelompok</th>
-                                    <th class="p-3.5 text-center">Jml Benar</th>
+                                    <th class="p-3.5 text-center">Butir Tuntas</th>
                                     <th class="p-3.5 text-center">Skor Mentah</th>
                                     <th class="p-3.5 text-center">Nilai Akhir</th>
                                     <th class="p-3.5 text-center">Status KKM</th>
@@ -328,17 +481,64 @@
                     </div>
                 </div>
 
-                <!-- TAB 4: Matriks Jawaban & Edit Kunci -->
+                <!-- TAB 4: Matriks Jawaban, Hasil per Jenis Soal & Rubrik Rumus Nilai -->
                 <div id="tabPanel4" class="hidden p-5 sm:p-6 space-y-4">
-                    <div class="bg-blue-50/80 border border-blue-200/80 rounded-2xl p-3.5 text-xs text-blue-900 flex items-start gap-2.5">
-                        <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                        <div><b>Mode Edit Interaktif:</b> Ubah huruf <b>Kunci Jawaban</b> langsung pada baris kuning di bawah ini untuk menghitung ulang seluruh analisis secara otomatis dan menyimpannya ke memori offline.</div>
+                    <div class="bg-blue-50/80 border border-blue-200/80 rounded-2xl p-3.5 text-xs text-blue-900 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-start gap-2.5">
+                            <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            <div><b>Matriks &amp; Rekap Hasil per Jenis Soal:</b> Kolom <b>B PG / S PG / Skor PG</b> dan langsung <b>Skor Esai</b> (baik mode <code>MANUAL</code> maupun <code>OTOMATIS</code>) terpisah jelas sebelum <b>Skor Total</b> &amp; <b>Nilai Akhir</b>.</div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="btnOpenEssayModalTab4" onclick="openEssayGradingModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-2xs transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                Koreksi / Edit Skor Esai
+                            </button>
+                            <button type="button" onclick="openScoreConfirmationModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-blue-300 text-blue-700 hover:bg-blue-50 font-bold text-xs shadow-2xs transition">
+                                Atur Bobot Massal
+                            </button>
+                            <button type="button" onclick="autoGenerateRubric(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-2xs transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                                Segarkan Rubrik &amp; Rumus
+                            </button>
+                        </div>
                     </div>
                     <div class="overflow-x-auto border border-slate-200 rounded-2xl max-h-[540px] shadow-2xs">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead id="theadTab4" class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10"></thead>
                             <tbody id="tbodyTab4" class="divide-y divide-slate-100"></tbody>
                         </table>
+                    </div>
+
+                    <!-- Keterangan Rubrik & Rumus Pembentuk Nilai Akhir di Bawah Matriks -->
+                    <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900">Rubrik Penskoran &amp; Rumus Perhitungan Nilai Akhir</h3>
+                                <p class="text-[11px] text-slate-500">Otomatis menyesuaikan jenis soal (Pilihan Ganda, Uraian/Esai Manual maupun Otomatis, serta Isian) beserta rumus pembentuk nilai akhirnya.</p>
+                            </div>
+                            <span id="rubricSummaryBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80">Total Skor Maks: 100</span>
+                        </div>
+                        <div id="rubricQuickNotes" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
+                        <details class="group bg-white border border-slate-200 rounded-xl overflow-hidden">
+                            <summary class="cursor-pointer px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center justify-between">
+                                <span>Lihat Rincian Rubrik per Nomor Butir Soal (J1 s.d. Akhir)</span>
+                                <span class="text-[11px] text-blue-600 group-open:hidden">Klik untuk buka rincian</span>
+                            </summary>
+                            <div class="overflow-x-auto border-t border-slate-200">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <thead class="bg-slate-100 text-slate-600 uppercase tracking-wider text-[10px] font-bold border-b border-slate-200">
+                                        <tr>
+                                            <th class="p-2.5 text-center w-14">Butir</th>
+                                            <th class="p-2.5 w-44">Jenis Soal</th>
+                                            <th class="p-2.5 text-center w-28">Kunci / Mode</th>
+                                            <th class="p-2.5 text-center w-24">Skor Maks</th>
+                                            <th class="p-2.5">Pedoman / Kriteria Rubrik Penskoran Otomatis</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbodyRubricAuto" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </details>
                     </div>
                 </div>
 
@@ -350,11 +550,11 @@
                             <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px] font-bold border-b border-slate-200">
                                 <tr>
                                     <th class="p-3.5 text-center">Butir</th>
-                                    <th class="p-3.5">1. Hitung Kesukaran (P = B / JS)</th>
-                                    <th class="p-3.5">2. Hitung Daya Beda (DP = BA/JA - BB/JB)</th>
+                                    <th class="p-3.5">1. Hitung Kesukaran (P)</th>
+                                    <th class="p-3.5">2. Hitung Daya Beda (DP)</th>
                                     <th class="p-3.5">3. Hitung Validitas (rxy)</th>
                                     <th class="p-3.5">4. Varians Butir (&sigma;b&sup2;)</th>
-                                    <th class="p-3.5">5. Persentase Pengecoh</th>
+                                    <th class="p-3.5">5. Sebaran Pengecoh / Skor</th>
                                 </tr>
                             </thead>
                             <tbody id="tbodyTab5" class="divide-y divide-slate-100"></tbody>
@@ -376,7 +576,215 @@
         let toastTimer = null;
         let deferredInstallPrompt = null;
 
-        // Inisialisasi PWA (Manifest Dinamis & Service Worker Offline untuk Vercel)
+        function getQuestionCategory(sub, qIdx) {
+            if (!sub) return 'PG';
+            const k = String(sub.keys[qIdx] || '').trim().toUpperCase();
+            if (['A', 'B', 'C', 'D', 'E'].includes(k)) return 'PG';
+            if (
+                k === 'MANUAL' || k === 'OTOMATIS' || k === 'AUTO' ||
+                k === 'URAIAN' || k === 'ESAI' || k === 'ESSAY' || k.length > 6
+            ) {
+                return 'ESAI';
+            }
+            return 'LAINNYA';
+        }
+
+        function isEssayQuestion(sub, qIdx) {
+            return getQuestionCategory(sub, qIdx) !== 'PG';
+        }
+
+        function getEssayQuestionIndices(sub) {
+            if (!sub) return [];
+            const idxs = [];
+            for (let q = 0; q < sub.questionCount; q++) {
+                if (isEssayQuestion(sub, q)) idxs.push(q);
+            }
+            return idxs;
+        }
+
+        function getManualEssayScore(sub, studentIdx, qIdx) {
+            const maxW = parseFloat(sub.weights[qIdx]) || 1;
+            if (sub.manualScores && sub.manualScores[studentIdx] && sub.manualScores[studentIdx][qIdx] !== undefined && sub.manualScores[studentIdx][qIdx] !== '') {
+                const v = parseFloat(sub.manualScores[studentIdx][qIdx]);
+                if (!isNaN(v)) return Math.min(maxW, Math.max(0, v));
+            }
+            const rawAns = String(sub.students[studentIdx]?.answers[qIdx] || '').trim().replace(',', '.');
+            if (rawAns !== '' && !isNaN(Number(rawAns))) {
+                return Math.min(maxW, Math.max(0, parseFloat(rawAns)));
+            }
+            const k = String(sub.keys[qIdx] || '').trim().toUpperCase();
+            if (getQuestionCategory(sub, qIdx) === 'LAINNYA' && k && rawAns.toUpperCase() === k) {
+                return maxW;
+            }
+            return 0;
+        }
+
+        function updateManualEssayScore(studentIdx, qIdx, newVal) {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+            if (!sub.manualScores) sub.manualScores = {};
+            if (!sub.manualScores[studentIdx]) sub.manualScores[studentIdx] = {};
+
+            const maxW = parseFloat(sub.weights[qIdx]) || 1;
+            const cleanStr = String(newVal ?? '').trim().replace(',', '.');
+            if (cleanStr === '') {
+                sub.manualScores[studentIdx][qIdx] = 0;
+            } else {
+                const num = parseFloat(cleanStr);
+                if (!isNaN(num)) {
+                    sub.manualScores[studentIdx][qIdx] = Math.min(maxW, Math.max(0, num));
+                }
+            }
+            recalculateCurrent();
+        }
+
+        function openEssayGradingModal(defaultQIdx = null) {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+            const essayIdxs = getEssayQuestionIndices(sub);
+            if (essayIdxs.length === 0) {
+                showToast('Tidak ditemukan butir esai/uraian pada data saat ini.');
+                return;
+            }
+            const sel = document.getElementById('essayQuestionSelect');
+            sel.innerHTML = essayIdxs.map(q => `<option value="${q}">Soal J${q + 1} (Mode: ${sub.keys[q]} &bull; Skor Maks: ${Number(sub.weights[q].toFixed(2))})</option>`).join('');
+            if (defaultQIdx !== null && essayIdxs.includes(defaultQIdx)) {
+                sel.value = String(defaultQIdx);
+            }
+            renderEssayGradingList();
+            document.getElementById('essayGradingModal').classList.remove('hidden');
+        }
+
+        function closeEssayGradingModal() {
+            document.getElementById('essayGradingModal').classList.add('hidden');
+            showToast('Skor esai tersimpan & seluruh nilai siswa telah diperbarui!');
+        }
+
+        function renderEssayGradingList() {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+            const qIdx = parseInt(document.getElementById('essayQuestionSelect').value, 10);
+            const maxW = Number((parseFloat(sub.weights[qIdx]) || 1).toFixed(2));
+            const rb = (sub.rubrics || [])[qIdx];
+            document.getElementById('essayQuestionRubricHint').innerHTML = rb
+                ? `<b>Rubrik J${qIdx + 1}:</b> ${rb.criteria}`
+                : `<b>Skor Maksimal J${qIdx + 1}:</b> ${maxW} poin`;
+
+            document.getElementById('essayGradingTbody').innerHTML = sub.students.map((st, sIdx) => {
+                const ansText = String(st.answers[qIdx] || '').trim() || '(Tidak menjawab)';
+                const curScore = getManualEssayScore(sub, sIdx, qIdx);
+                return `
+                    <tr class="hover:bg-blue-50/30">
+                        <td class="p-3 text-center font-mono-num text-slate-500">${sIdx + 1}</td>
+                        <td class="p-3 font-bold text-slate-900">${st.name}</td>
+                        <td class="p-3 text-slate-700 leading-relaxed whitespace-pre-wrap">${ansText}</td>
+                        <td class="p-3 text-center">
+                            <div class="inline-flex items-center gap-1">
+                                <input type="number" step="0.5" min="0" max="${maxW}" value="${curScore}" onchange="updateManualEssayScore(${sIdx}, ${qIdx}, this.value)" class="w-16 px-2 py-1.5 text-center font-extrabold font-mono-num text-indigo-700 bg-amber-50/60 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/40">
+                                <span class="text-[11px] font-mono-num text-slate-500">/ ${maxW}</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function computeAutoNormalizedWeights(questionCount) {
+            if (questionCount <= 0) return [];
+            const rawPerItem = 100 / questionCount;
+            const roundedPerItem = Number(rawPerItem.toFixed(4));
+            const weights = new Array(questionCount).fill(roundedPerItem);
+            const sumFirst = roundedPerItem * (questionCount - 1);
+            weights[questionCount - 1] = Number((100 - sumFirst).toFixed(4));
+            return weights;
+        }
+
+        function openScoreConfirmationModal() {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+
+            document.getElementById('modalSubjectTitle').textContent = `Konfirmasi Skor Butir: ${sub.name} (${sub.questionCount} Soal)`;
+            document.getElementById('modalSubjectDesc').textContent = `Periksa apakah pembagian skor tiap butir sudah sesuai sebelum menampilkan pratinjau hasil analisis (${sub.students.length} peserta didik).`;
+            refreshModalScoreUI();
+            document.getElementById('scoreConfirmModal').classList.remove('hidden');
+        }
+
+        function refreshModalScoreUI() {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+
+            const totalScore = Number(sub.weights.reduce((acc, w) => acc + (parseFloat(w) || 0), 0).toFixed(2));
+            document.getElementById('modalTotalScoreDisplay').textContent = totalScore;
+
+            const allEqual = sub.weights.every(w => Math.abs(w - sub.weights[0]) < 0.0001);
+            document.getElementById('modalScorePerItemHint').textContent = allEqual
+                ? `(${sub.questionCount} soal \u00D7 ${sub.weights[0]} poin = ${totalScore})`
+                : `(Bobot bervariasi antar butir \u2022 Total Maks = ${totalScore})`;
+
+            const grid = document.getElementById('modalItemsGrid');
+            grid.innerHTML = sub.weights.map((w, idx) => `
+                <div class="bg-white border border-slate-200 rounded-xl p-2 flex items-center justify-between gap-1.5 shadow-2xs">
+                    <div class="text-[11px] font-bold text-slate-700 truncate">
+                        <span class="font-mono-num">J${idx + 1}</span>
+                        <span class="ml-1 px-1.5 py-0.5 rounded ${isEssayQuestion(sub, idx) ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-700'} text-[10px]">${sub.keys[idx]}</span>
+                    </div>
+                    <input type="number" step="0.25" min="0.1" value="${w}" onchange="updateModalSingleWeight(${idx}, this.value)" class="w-14 px-1.5 py-1 text-xs font-extrabold font-mono-num text-right text-indigo-700 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+                </div>
+            `).join('');
+        }
+
+        function updateModalSingleWeight(idx, val) {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+            const num = parseFloat(String(val || '').replace(',', '.'));
+            if (!isNaN(num) && num > 0) {
+                sub.weights[idx] = num;
+                refreshModalScoreUI();
+            }
+        }
+
+        function applyModalPreset(mode) {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+
+            if (mode === 'TOTAL_100') {
+                sub.weights = computeAutoNormalizedWeights(sub.questionCount);
+                showToast(`Skor otomatis disesuaikan: ${sub.questionCount} soal \u00D7 ${sub.weights[0]} = Total 100.`);
+            } else if (mode === 'UNIT_1') {
+                sub.weights = new Array(sub.questionCount).fill(1);
+                showToast(`Skor di-set 1 poin per soal (Total Maks = ${sub.questionCount}).`);
+            } else if (mode === 'CUSTOM_ALL') {
+                const input = prompt(`Masukkan skor untuk setiap butir soal (jumlah soal: ${sub.questionCount}):`, String(sub.weights[0] || 2.5));
+                if (input === null) return;
+                const num = parseFloat(String(input).replace(',', '.'));
+                if (!isNaN(num) && num > 0) {
+                    sub.weights = new Array(sub.questionCount).fill(num);
+                    showToast(`Seluruh ${sub.questionCount} soal diatur menjadi ${num} poin per butir.`);
+                }
+            }
+            refreshModalScoreUI();
+        }
+
+        function confirmAndProceedAnalysis() {
+            document.getElementById('scoreConfirmModal').classList.add('hidden');
+            autoGenerateRubric(false);
+            renderSubjectTabs();
+            recalculateCurrent();
+            const sub = subjectsData[activeSubjectIndex];
+            const totalMax = Number(sub.weights.reduce((a, b) => a + b, 0).toFixed(2));
+            const essayIdxs = getEssayQuestionIndices(sub);
+            if (essayIdxs.length > 0) {
+                const hasAutoScores = essayIdxs.some(q => sub.students.some((_, sIdx) => getManualEssayScore(sub, sIdx, q) > 0));
+                if (hasAutoScores) {
+                    showToast(`Pratinjau siap! Terdeteksi ${essayIdxs.length} soal esai & skor perolehan otomatis sudah terbaca.`);
+                } else {
+                    showToast(`Pratinjau siap! Terdeteksi ${essayIdxs.length} soal esai—klik "Input / Cek Skor Esai" bila perlu menginput skor.`);
+                }
+            } else {
+                showToast(`Pratinjau siap! Total skor maksimal = ${totalMax} dengan rubrik otomatis.`);
+            }
+        }
+
         (function setupOfflinePWA() {
             try {
                 const svgIcon = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#2563eb"/><text x="64" y="78" font-family="Arial,sans-serif" font-size="44" font-weight="bold" fill="#ffffff" text-anchor="middle">ABS</text></svg>');
@@ -396,7 +804,6 @@
                 document.head.appendChild(manifestLink);
             } catch (e) {}
 
-            // Daftarkan Service Worker inline saat berjalan di HTTPS / Vercel / Localhost
             if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
                 const swCode = `
                     const CACHE_NAME = 'abs-vercel-offline-v1';
@@ -510,7 +917,7 @@
             document.getElementById('btnExportExcel').classList.add('hidden');
             document.getElementById('btnExportWord').classList.add('hidden');
             document.getElementById('emptyState').classList.remove('hidden');
-            document.getElementById('uploadedFileStatus').innerHTML = `Mendukung format kolom <span class="font-semibold text-blue-700 bg-blue-100/70 px-1.5 py-0.5 rounded">Waktu | Nama | Kelas | Mapel | Ujian | Guru | Nilai | J1..Jn</span> secara otomatis maupun mode offline penuh.`;
+            document.getElementById('uploadedFileStatus').innerHTML = `Mendukung format kolom <span class="font-semibold text-blue-700 bg-blue-100/70 px-1.5 py-0.5 rounded">Waktu | Nama | Kelas | Mapel | Ujian | Guru | Nilai | J1..Jn</span> (PG, Esai Manual/Otomatis, maupun Campuran).`;
             showToast('Cache data offline berhasil dibersihkan.');
         }
 
@@ -522,7 +929,7 @@
             if (toastTimer) clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 box.classList.add('hidden');
-            }, 4500);
+            }, 4800);
         }
 
         function switchTab(tabIdx) {
@@ -554,7 +961,51 @@
             showToast('Nama sekolah diperbarui & tersimpan offline.');
         }
 
-        // Dekoder DEFLATE (RFC 1951) murni 100% JavaScript internal (bekerja 100% offline)
+        async function handleFilesUpload(event) {
+            const files = event.target.files;
+            if (!files || files.length === 0) return;
+
+            const statusEl = document.getElementById('uploadedFileStatus');
+            const parsedSubjects = [];
+
+            try {
+                for (let f = 0; f < files.length; f++) {
+                    const file = files[f];
+                    statusEl.innerHTML = `<span class="text-blue-700 font-bold">Membaca file: ${file.name}...</span>`;
+                    await new Promise(r => setTimeout(r, 15));
+
+                    const arrayBuffer = await file.arrayBuffer();
+                    const wb = readWorkbookUniversal(arrayBuffer, file.name);
+
+                    wb.SheetNames.forEach(sheetName => {
+                        if (sheetName.toLowerCase().includes('kunci')) return;
+                        const ws = wb.Sheets[sheetName];
+                        const parsed = parseWorksheetToSubject(ws, sheetName, wb.Sheets);
+                        if (parsed && parsed.students.length > 0) {
+                            parsedSubjects.push(parsed);
+                        }
+                    });
+                }
+
+                if (parsedSubjects.length === 0) {
+                    statusEl.innerHTML = `<span class="text-rose-600 font-bold">Data siswa/jawaban tidak ditemukan. Pastikan kolom Nama dan jawaban (J1..Jn) terisi.</span>`;
+                    showToast('Format kolom tidak terbaca. Gunakan Template Excel jika perlu.');
+                    return;
+                }
+
+                subjectsData = parsedSubjects;
+                activeSubjectIndex = 0;
+                statusEl.innerHTML = `<span class="text-emerald-700 font-bold">Berhasil memuat ${parsedSubjects.length} sheet / mata pelajaran dari ${files.length} file!</span>`;
+                openScoreConfirmationModal();
+            } catch (err) {
+                console.error(err);
+                statusEl.innerHTML = `<span class="text-rose-600 font-bold">Gagal membaca file: ${err.message || 'Format tidak didukung'}</span>`;
+                showToast('Terjadi kesalahan saat membaca file Excel.');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
         function inflateRawPureJS(src) {
             const out = [];
             let bitBuf = 0, bitLen = 0, pos = 0;
@@ -692,7 +1143,6 @@
             return new Uint8Array(out);
         }
 
-        // Ekstraktor ZIP Central Directory murni 100% JavaScript
         function extractZipXmlEntries(arrayBuffer) {
             const bytes = new Uint8Array(arrayBuffer);
             const view = new DataView(arrayBuffer);
@@ -743,7 +1193,6 @@
             return entries;
         }
 
-        // Generator ZIP & XLSX 5-Sheet Murni Internal (bekerja 100% offline meski CDN XLSX terblokir)
         function createPureXlsxBlob(sheetsList) {
             const enc = new TextEncoder();
             const crcTable = new Uint32Array(256);
@@ -1022,7 +1471,8 @@
 
             let keys = new Array(questionCount).fill('');
             let hasExplicitKey = false;
-            let weights = new Array(questionCount).fill(1);
+            let hasExplicitWeights = false;
+            let weights = computeAutoNormalizedWeights(questionCount);
             const students = [];
 
             let detectedKelas = '-';
@@ -1047,6 +1497,7 @@
                     continue;
                 }
                 if (rowJoined.includes('BOBOT') || rowJoined.includes('SKOR MAKS')) {
+                    hasExplicitWeights = true;
                     for (let q = 0; q < questionCount; q++) {
                         const num = parseFloat(String(row[firstQuestionCol + q] || '1').replace(',', '.'));
                         if (!isNaN(num) && num > 0) weights[q] = num;
@@ -1125,63 +1576,62 @@
                 questionCount,
                 keys,
                 weights,
+                hasExplicitWeights,
+                manualScores: {},
                 students,
                 autoKeyGenerated: !hasExplicitKey
             };
         }
 
-        async function handleFilesUpload(event) {
-            const fileList = event.target.files;
-            if (!fileList || fileList.length === 0) return;
+        function detectQuestionTypeAndRubric(keyVal, weightVal) {
+            const k = String(keyVal || '').trim().toUpperCase();
+            const w = Number((parseFloat(weightVal) || 1).toFixed(2));
+            const isMcq = ['A', 'B', 'C', 'D', 'E'].includes(k);
 
-            const files = Array.from(fileList);
-            event.target.value = '';
-
-            const statusEl = document.getElementById('uploadedFileStatus');
-            const loadedSubjects = [];
-
-            for (const file of files) {
-                try {
-                    statusEl.innerHTML = `<span class="text-blue-700 font-bold">1/3 Membaca file: ${file.name} (${Math.round(file.size / 1024)} KB)...</span>`;
-                    await new Promise(r => setTimeout(r, 15));
-
-                    const arrayBuffer = await file.arrayBuffer();
-
-                    statusEl.innerHTML = `<span class="text-blue-700 font-bold">2/3 Mengekstrak sheet &amp; sel: ${file.name}...</span>`;
-                    await new Promise(r => setTimeout(r, 15));
-
-                    const wb = readWorkbookUniversal(arrayBuffer, file.name);
-
-                    statusEl.innerHTML = `<span class="text-blue-700 font-bold">3/3 Menganalisis ${wb.SheetNames.length} sheet pada ${file.name}...</span>`;
-                    await new Promise(r => setTimeout(r, 15));
-
-                    wb.SheetNames.forEach(sName => {
-                        if (sName.toLowerCase().includes('kunci') && wb.SheetNames.length > 1) return;
-                        const parsed = parseWorksheetToSubject(wb.Sheets[sName], sName, wb.Sheets);
-                        if (parsed) loadedSubjects.push(parsed);
-                    });
-                } catch (err) {
-                    console.error(err);
-                    statusEl.innerHTML = `<span class="text-rose-600 font-bold">Error pada ${file.name}: ${err.message}</span>`;
-                    showToast('Error: ' + err.message);
-                    return;
-                }
-            }
-
-            if (loadedSubjects.length > 0) {
-                subjectsData = loadedSubjects;
-                activeSubjectIndex = 0;
-                renderSubjectTabs();
-                recalculateCurrent();
-                const first = loadedSubjects[0];
-                statusEl.innerHTML = `<span class="text-emerald-700 font-bold">Selesai: ${files[0].name} (${first.students.length} siswa, ${first.questionCount} butir soal)</span>`;
-                const extraNote = first.autoKeyGenerated
-                    ? ' — Kunci sementara dari jawaban terbanyak (silakan cek/edit di Tab 4).'
-                    : '';
-                showToast(`Berhasil memuat ${first.students.length} siswa & ${first.questionCount} soal!${extraNote}`);
+            if (isMcq) {
+                return {
+                    type: w === 1 ? 'Pilihan Ganda (PG)' : 'Pilihan Ganda (Berbobot)',
+                    rubricText: `Skor ${w} = Peserta didik memilih opsi ${k} (Benar sesuai kunci). Skor 0 = Memilih opsi selain ${k} atau tidak menjawab.`
+                };
+            } else if (k === 'OTOMATIS' || k === 'AUTO') {
+                const half = Number((w / 2).toFixed(2));
+                return {
+                    type: 'Uraian / Esai (Otomatis)',
+                    rubricText: `Skor Otomatis Sistem/CBT \u2022 Skor Maks ${w} = Jawaban memenuhi seluruh kata kunci/kriteria; Skor ${half} = Sebagian kriteria terpenuhi; Skor 0 = Tidak menjawab/tidak sesuai.`
+                };
+            } else if (k === 'MANUAL' || k === 'URAIAN' || k === 'ESAI' || k === 'ESSAY' || k.length > 6) {
+                const half = Number((w / 2).toFixed(2));
+                const quarter = Number((w / 4).toFixed(2));
+                const targetHint = (k === 'MANUAL' || k === 'URAIAN' || k === 'ESAI') ? 'Pedoman Koreksi Manual' : `Kata Kunci: "${k}"`;
+                return {
+                    type: 'Uraian / Esai (Manual)',
+                    rubricText: `${targetHint} \u2022 Skor ${w} = Jawaban lengkap & tepat; Skor ${half} = Konsep benar namun uraian kurang lengkap; Skor ${quarter} = Hanya sebagian kecil benar; Skor 0 = Tidak menjawab/salah.`
+                };
             } else {
-                statusEl.innerHTML = `<span class="text-rose-600 font-bold">Kolom jawaban tidak ditemukan pada ${files[0].name}. Pastikan ada kolom Nama &amp; kolom jawaban (J1..Jn / A..E).</span>`;
-                showToast('Kolom jawaban tidak ditemukan pada file tersebut.');
+                return {
+                    type: 'Isian Singkat / Lainnya',
+                    rubricText: `Kunci Jawaban: "${k}" \u2022 Skor ${w} = Jawaban sesuai kunci; Skor 0 = Tidak sesuai/kosong.`
+                };
+            }
+        }
+
+        function autoGenerateRubric(notify = false) {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+            sub.rubrics = [];
+            for (let q = 0; q < sub.questionCount; q++) {
+                const info = detectQuestionTypeAndRubric(sub.keys[q], sub.weights[q]);
+                sub.rubrics.push({
+                    number: q + 1,
+                    type: info.type,
+                    key: sub.keys[q],
+                    maxScore: Number(sub.weights[q].toFixed(2)),
+                    criteria: info.rubricText
+                });
+            }
+            if (notify) {
+                recalculateCurrent();
+                showToast('Rubrik penskoran & rumus nilai akhir berhasil diperbarui sesuai jenis soal!');
             }
         }
 
@@ -1190,7 +1640,7 @@
             const Q = 40;
             const opts = ['A', 'B', 'C', 'D'];
             const keys = Array.from({ length: Q }, (_, i) => opts[i % 4]);
-            const weights = new Array(Q).fill(1);
+            const weights = computeAutoNormalizedWeights(Q);
             const names = [
                 'SYAHLINA JASMIEN', 'LISA IHARODIAH', 'DIMAS ANGGARA', 'HANI NURHAYATI',
                 'TYA NOORFADILLAH PERMANA', 'WILDAN PAHRUJI', 'SELVIYANI', 'MIRA SITI FATIMAH',
@@ -1221,13 +1671,12 @@
                 questionCount: Q,
                 keys,
                 weights,
+                manualScores: {},
                 students
             }];
             activeSubjectIndex = 0;
-            document.getElementById('uploadedFileStatus').innerHTML = `<span class="text-blue-700 font-bold">Data Simulasi Aktif: Mapel Fisika (32 Siswa &amp; 40 Butir Soal PG)</span>`;
-            renderSubjectTabs();
-            recalculateCurrent();
-            showToast('Contoh data Fisika (32 siswa & 40 butir soal) berhasil dimuat!');
+            document.getElementById('uploadedFileStatus').innerHTML = `<span class="text-blue-700 font-bold">Data Simulasi Dimuat: Mapel Fisika (32 Siswa &amp; 40 Butir Soal PG)</span>`;
+            openScoreConfirmationModal();
         }
 
         function renderSubjectTabs() {
@@ -1268,26 +1717,87 @@
             const N = sub.students.length;
             const Q = sub.questionCount;
             const kkm = parseFloat(document.getElementById('kkmInput').value) || 75;
-            const maxPossibleScore = sub.weights.reduce((acc, w) => acc + w, 0);
+            if (!sub.rubrics || sub.rubrics.length !== Q) {
+                autoGenerateRubric(false);
+            }
+            const maxPossibleScore = Number(sub.weights.reduce((acc, w) => acc + w, 0).toFixed(4));
+
+            let totalMcqCount = 0;
+            let totalEssayCount = 0;
+            let totalOtherCount = 0;
+            let maxMcqScore = 0;
+            let maxEssayScore = 0;
+            let maxOtherScore = 0;
+
+            for (let q = 0; q < Q; q++) {
+                const cat = getQuestionCategory(sub, q);
+                const w = parseFloat(sub.weights[q]) || 0;
+                if (cat === 'PG') {
+                    totalMcqCount++;
+                    maxMcqScore += w;
+                } else if (cat === 'ESAI') {
+                    totalEssayCount++;
+                    maxEssayScore += w;
+                } else {
+                    totalOtherCount++;
+                    maxOtherScore += w;
+                }
+            }
 
             const studentResults = sub.students.map((st, idx) => {
                 let rawScore = 0;
                 let correctCount = 0;
+                let mcqCorrect = 0;
+                let mcqWrong = 0;
+                let mcqScore = 0;
+                let essayScore = 0;
+                let otherScore = 0;
                 const itemScores = [];
+
                 for (let q = 0; q < Q; q++) {
-                    const isRight = st.answers[q] !== '' && st.answers[q] === sub.keys[q];
-                    const sc = isRight ? sub.weights[q] : 0;
+                    const cat = getQuestionCategory(sub, q);
+                    let sc = 0;
+                    let isRight = false;
+
+                    if (cat === 'PG') {
+                        const ansRaw = String(st.answers[q] || '').trim().toUpperCase();
+                        const keyRaw = String(sub.keys[q] || '').trim().toUpperCase();
+                        isRight = ansRaw !== '' && ansRaw === keyRaw;
+                        sc = isRight ? sub.weights[q] : 0;
+                        if (isRight) mcqCorrect++;
+                        else mcqWrong++;
+                        mcqScore += sc;
+                    } else if (cat === 'ESAI') {
+                        sc = getManualEssayScore(sub, idx, q);
+                        isRight = sc >= sub.weights[q] * 0.5 && sc > 0;
+                        essayScore += sc;
+                    } else {
+                        sc = getManualEssayScore(sub, idx, q);
+                        isRight = sc >= sub.weights[q] * 0.5 && sc > 0;
+                        otherScore += sc;
+                    }
                     if (isRight) correctCount++;
                     rawScore += sc;
                     itemScores.push(sc);
                 }
+
+                mcqScore = Number(mcqScore.toFixed(2));
+                essayScore = Number(essayScore.toFixed(2));
+                otherScore = Number(otherScore.toFixed(2));
+                rawScore = Number(rawScore.toFixed(2));
                 const finalGrade = maxPossibleScore > 0 ? (rawScore / maxPossibleScore) * 100 : 0;
+
                 return {
                     origIndex: idx,
                     name: st.name,
                     answers: st.answers,
                     itemScores,
                     correctCount,
+                    mcqCorrect,
+                    mcqWrong,
+                    mcqScore,
+                    essayScore,
+                    otherScore,
                     rawScore,
                     finalGrade,
                     passed: finalGrade >= kkm
@@ -1317,24 +1827,42 @@
             const items = [];
             for (let q = 0; q < Q; q++) {
                 const key = sub.keys[q];
-                const weight = sub.weights[q];
+                const weight = Number(sub.weights[q].toFixed(2));
+                const isEssay = isEssayQuestion(sub, q);
                 let correctTotal = 0;
                 const optionCounts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
 
                 studentResults.forEach(st => {
-                    const ans = st.answers[q];
-                    if (optionCounts[ans] !== undefined) optionCounts[ans]++;
-                    if (st.itemScores[q] > 0) correctTotal++;
+                    if (!isEssay) {
+                        const ans = st.answers[q];
+                        if (optionCounts[ans] !== undefined) optionCounts[ans]++;
+                    }
+                    if (st.itemScores[q] >= weight * 0.5 && st.itemScores[q] > 0) correctTotal++;
                 });
 
-                const pValue = N > 0 ? correctTotal / N : 0;
+                const itemVec = studentResults.map(st => st.itemScores[q]);
+                const meanItem = itemVec.reduce((a, b) => a + b, 0) / N;
+                const minItemScore = Number(Math.min(...itemVec).toFixed(2));
+                const maxItemScore = Number(Math.max(...itemVec).toFixed(2));
+                const masteryPct = weight > 0 ? (meanItem / weight) * 100 : 0;
+
+                const pValue = isEssay
+                    ? (weight > 0 ? meanItem / weight : 0)
+                    : (N > 0 ? correctTotal / N : 0);
+
                 let pCategory = 'Sedang';
                 if (pValue <= 0.30) pCategory = 'Sukar';
                 else if (pValue > 0.70) pCategory = 'Mudah';
 
-                const upperCorrect = upperGroup.filter(st => st.itemScores[q] > 0).length;
-                const lowerCorrect = lowerGroup.filter(st => st.itemScores[q] > 0).length;
-                const dpValue = groupSize > 0 ? (upperCorrect / groupSize) - (lowerCorrect / groupSize) : 0;
+                const upperCorrect = upperGroup.filter(st => st.itemScores[q] >= weight * 0.5 && st.itemScores[q] > 0).length;
+                const lowerCorrect = lowerGroup.filter(st => st.itemScores[q] >= weight * 0.5 && st.itemScores[q] > 0).length;
+
+                const upperMean = upperGroup.reduce((a, st) => a + st.itemScores[q], 0) / Math.max(1, groupSize);
+                const lowerMean = lowerGroup.reduce((a, st) => a + st.itemScores[q], 0) / Math.max(1, groupSize);
+
+                const dpValue = isEssay
+                    ? (weight > 0 ? (upperMean - lowerMean) / weight : 0)
+                    : (groupSize > 0 ? (upperCorrect / groupSize) - (lowerCorrect / groupSize) : 0);
 
                 let dpCategory = 'Cukup';
                 if (dpValue >= 0.70) dpCategory = 'Sangat Baik';
@@ -1343,8 +1871,6 @@
                 else if (dpValue >= 0) dpCategory = 'Jelek';
                 else dpCategory = 'Sangat Jelek';
 
-                const itemVec = studentResults.map(st => st.itemScores[q]);
-                const meanItem = itemVec.reduce((a, b) => a + b, 0) / N;
                 let sumDxDy = 0;
                 let sumDx2 = 0;
                 for (let i = 0; i < N; i++) {
@@ -1362,18 +1888,25 @@
 
                 const activeOpts = (optionCounts.E > 0 || key === 'E') ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
                 const weakDistractors = [];
-                activeOpts.forEach(o => {
-                    if (o !== key) {
-                        const pct = N > 0 ? (optionCounts[o] / N) * 100 : 0;
-                        if (pct < 5) weakDistractors.push(o);
-                    }
-                });
-                const distractorEffective = weakDistractors.length === 0;
-                const optSummary = activeOpts.map(o => `${o}:${optionCounts[o]}(${Math.round((optionCounts[o] / N) * 100)}%)`).join(' ');
+                if (!isEssay) {
+                    activeOpts.forEach(o => {
+                        if (o !== key) {
+                            const pct = N > 0 ? (optionCounts[o] / N) * 100 : 0;
+                            if (pct < 5) weakDistractors.push(o);
+                        }
+                    });
+                }
+                const distractorEffective = isEssay ? true : weakDistractors.length === 0;
+                const optSummary = isEssay
+                    ? `Esai (${key}) &bull; Rata-rata: ${meanItem.toFixed(2)}/${weight} (${masteryPct.toFixed(1)}%)`
+                    : activeOpts.map(o => `${o}:${optionCounts[o]}(${Math.round((optionCounts[o] / N) * 100)}%)`).join(' ');
 
                 let recommendation = 'DITERIMA';
                 let recReason = 'Valid & Daya Beda Baik';
-                if (dpValue < 0 || (!isValid && dpValue < 0.20)) {
+                if (isEssay && meanItem === 0) {
+                    recommendation = 'REVISI';
+                    recReason = 'Skor Esai Masih 0';
+                } else if (dpValue < 0 || (!isValid && dpValue < 0.20)) {
                     recommendation = 'DITOLAK';
                     recReason = dpValue < 0 ? 'Daya Beda Negatif' : 'Tidak Valid & DP Jelek';
                 } else if (!isValid || dpValue < 0.40 || !distractorEffective) {
@@ -1387,11 +1920,18 @@
                     number: q + 1,
                     key,
                     weight,
+                    isEssay,
+                    meanItem,
+                    minItemScore,
+                    maxItemScore,
+                    masteryPct,
                     correctTotal,
                     pValue,
                     pCategory,
                     upperCorrect,
                     lowerCorrect,
+                    upperMean,
+                    lowerMean,
                     groupSize,
                     dpValue,
                     dpCategory,
@@ -1427,7 +1967,13 @@
             const passedCount = studentResults.filter(s => s.passed).length;
 
             return {
-                N, Q, kkm, groupSize, rTable,
+                N, Q,
+                totalMcqCount, totalEssayCount, totalOtherCount,
+                maxMcqScore: Number(maxMcqScore.toFixed(2)),
+                maxEssayScore: Number(maxEssayScore.toFixed(2)),
+                maxOtherScore: Number(maxOtherScore.toFixed(2)),
+                kkm, groupSize, rTable,
+                maxPossibleScore: Number(maxPossibleScore.toFixed(2)),
                 studentResults, ranked, items,
                 sumItemVariances, totalVariance, reliabilityAlpha, relLabel,
                 avgGrade, maxGrade, minGrade, passedCount
@@ -1443,6 +1989,18 @@
             document.getElementById('btnExportExcel').classList.remove('hidden');
             document.getElementById('btnExportWord').classList.remove('hidden');
 
+            const essayIdxs = getEssayQuestionIndices(sub);
+            const btnTop = document.getElementById('btnOpenEssayModalTop');
+            const btnTab4 = document.getElementById('btnOpenEssayModalTab4');
+            if (essayIdxs.length > 0) {
+                btnTop.classList.remove('hidden');
+                btnTab4.classList.remove('hidden');
+                document.getElementById('essayCountBadgeTop').textContent = essayIdxs.length;
+            } else {
+                btnTop.classList.add('hidden');
+                btnTab4.classList.add('hidden');
+            }
+
             const analysis = analyzeSubject(sub);
             window._currentAnalysis = analysis;
 
@@ -1451,7 +2009,7 @@
             document.getElementById('metaMapel').textContent = sub.name;
             document.getElementById('metaGuru').querySelector('span').textContent = `Guru: ${sub.teacherName}`;
             document.getElementById('metaSiswaCount').textContent = `${analysis.N} Siswa`;
-            document.getElementById('metaSoalCount').textContent = `${analysis.Q} Soal`;
+            document.getElementById('metaSoalCount').textContent = `${analysis.Q} Soal (Maks ${analysis.maxPossibleScore})`;
 
             document.getElementById('cardRelValue').textContent = analysis.reliabilityAlpha.toFixed(2);
             document.getElementById('cardRelLabel').textContent = analysis.relLabel;
@@ -1500,10 +2058,10 @@
                     <tr class="hover:bg-blue-50/30 transition-colors">
                         <td class="p-3.5 text-center font-bold font-mono-num text-slate-900">${it.number}</td>
                         <td class="p-3.5 text-center">
-                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-blue-50 text-blue-700 font-extrabold border border-blue-200/70">${it.key}</span>
+                            <span class="inline-flex items-center justify-center px-2 h-6 rounded-lg ${it.isEssay ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-blue-50 text-blue-700 border-blue-200/70'} font-extrabold border">${it.key}</span>
                         </td>
                         <td class="p-3.5 text-center font-mono-num text-slate-600">${it.weight}</td>
-                        <td class="p-3.5 text-center font-mono-num text-slate-700">${it.correctTotal}/${analysis.N}</td>
+                        <td class="p-3.5 text-center font-mono-num text-slate-700">${it.isEssay ? `&mu; ${it.meanItem.toFixed(1)}/${it.weight}` : `${it.correctTotal}/${analysis.N}`}</td>
                         <td class="p-3.5 text-center">
                             <div class="font-bold font-mono-num text-slate-800">${it.pValue.toFixed(2)}</div>
                             <div class="text-[11px] text-slate-500">${it.pCategory}</div>
@@ -1530,36 +2088,77 @@
             const analysis = window._currentAnalysis;
             if (!analysis) return;
 
-            document.getElementById('tbodyTab2').innerHTML = analysis.items.map(it => {
-                const cellOpt = (o) => {
-                    const cnt = it.optionCounts[o] || 0;
-                    const pct = analysis.N > 0 ? (cnt / analysis.N) * 100 : 0;
-                    if (it.key === o) {
-                        return `<td class="p-3.5 text-center bg-emerald-50/80 font-bold font-mono-num text-emerald-800">${cnt} <span class="text-[11px] font-normal">(${pct.toFixed(1)}%)</span><div class="text-[9px] tracking-wider font-extrabold text-emerald-700 mt-0.5">KUNCI</div></td>`;
-                    }
-                    const weak = pct < 5;
-                    return `<td class="p-3.5 text-center font-mono-num ${weak ? 'bg-amber-50/70 text-amber-800 font-semibold' : 'text-slate-700'}">${cnt} <span class="text-[11px] text-slate-500">(${pct.toFixed(1)}%)</span></td>`;
-                };
+            const mcqItems = analysis.items.filter(it => !it.isEssay);
+            const essayItems = analysis.items.filter(it => it.isEssay);
 
-                return `
-                    <tr class="hover:bg-blue-50/30 transition-colors">
-                        <td class="p-3.5 text-center font-bold font-mono-num">${it.number}</td>
-                        <td class="p-3.5 text-center">
-                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-blue-50 text-blue-700 font-extrabold border border-blue-200/70">${it.key}</span>
-                        </td>
-                        ${cellOpt('A')}
-                        ${cellOpt('B')}
-                        ${cellOpt('C')}
-                        ${cellOpt('D')}
-                        ${cellOpt('E')}
-                        <td class="p-3.5">
-                            ${it.distractorEffective
-                                ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">Efektif (&ge; 5%)</span>'
-                                : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200/80">Lemah: ${it.weakDistractors.join(', ')}</span>`}
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+            const mcqSec = document.getElementById('tab2McqSection');
+            const essSec = document.getElementById('tab2EssaySection');
+
+            if (mcqItems.length > 0) {
+                mcqSec.classList.remove('hidden');
+                const effCount = mcqItems.filter(i => i.distractorEffective).length;
+                document.getElementById('tab2McqSummaryBadge').textContent = `${effCount} / ${mcqItems.length} Butir PG Pengecoh Efektif`;
+
+                document.getElementById('tbodyTab2').innerHTML = mcqItems.map(it => {
+                    const cellOpt = (o) => {
+                        const cnt = it.optionCounts[o] || 0;
+                        const pct = analysis.N > 0 ? (cnt / analysis.N) * 100 : 0;
+                        if (it.key === o) {
+                            return `<td class="p-3.5 text-center bg-emerald-50/80 font-bold font-mono-num text-emerald-800">${cnt} <span class="text-[11px] font-normal">(${pct.toFixed(1)}%)</span><div class="text-[9px] tracking-wider font-extrabold text-emerald-700 mt-0.5">KUNCI</div></td>`;
+                        }
+                        const weak = pct < 5;
+                        return `<td class="p-3.5 text-center font-mono-num ${weak ? 'bg-amber-50/70 text-amber-800 font-semibold' : 'text-slate-700'}">${cnt} <span class="text-[11px] text-slate-500">(${pct.toFixed(1)}%)</span></td>`;
+                    };
+
+                    return `
+                        <tr class="hover:bg-blue-50/30 transition-colors">
+                            <td class="p-3.5 text-center font-bold font-mono-num">${it.number}</td>
+                            <td class="p-3.5 text-center">
+                                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-blue-50 text-blue-700 font-extrabold border border-blue-200/70">${it.key}</span>
+                            </td>
+                            ${cellOpt('A')}
+                            ${cellOpt('B')}
+                            ${cellOpt('C')}
+                            ${cellOpt('D')}
+                            ${cellOpt('E')}
+                            <td class="p-3.5">
+                                ${it.distractorEffective
+                                    ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">Efektif (&ge; 5%)</span>'
+                                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200/80">Lemah: ${it.weakDistractors.join(', ')}</span>`}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                mcqSec.classList.add('hidden');
+            }
+
+            if (essayItems.length > 0) {
+                essSec.classList.remove('hidden');
+                document.getElementById('tab2EssaySummaryBadge').textContent = `${essayItems.length} Butir Uraian / Esai`;
+
+                document.getElementById('tbodyTab2Essay').innerHTML = essayItems.map(it => {
+                    const spreadStatus = it.meanItem === 0
+                        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Skor Belum Diinput (0)</span>'
+                        : it.dpValue >= 0.40
+                            ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Sebaran Baik &amp; Pembeda Kuat</span>'
+                            : '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Terdapat Variasi Capaian Skor</span>';
+
+                    return `
+                        <tr class="hover:bg-indigo-50/30 transition-colors">
+                            <td class="p-3.5 text-center font-bold font-mono-num text-slate-900">${it.number}</td>
+                            <td class="p-3.5 text-center"><span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-[10px]">${it.key}</span></td>
+                            <td class="p-3.5 text-center font-bold font-mono-num text-slate-800">${it.weight}</td>
+                            <td class="p-3.5 text-center font-mono-num text-slate-700">${it.minItemScore} &ndash; ${it.maxItemScore}</td>
+                            <td class="p-3.5 text-center font-extrabold font-mono-num text-indigo-700">${it.meanItem.toFixed(2)}</td>
+                            <td class="p-3.5 text-center font-bold font-mono-num text-slate-800">${it.masteryPct.toFixed(1)}% <span class="font-sans font-normal text-slate-500">(${it.pCategory})</span></td>
+                            <td class="p-3.5">${spreadStatus}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                essSec.classList.add('hidden');
+            }
         }
 
         function renderTab3() {
@@ -1589,7 +2188,20 @@
             const clean = String(newVal || '').trim().toUpperCase();
             if (clean) {
                 sub.keys[qIdx] = clean;
+                autoGenerateRubric(false);
                 recalculateCurrent();
+            }
+        }
+
+        function updateItemWeight(qIdx, newVal) {
+            const sub = subjectsData[activeSubjectIndex];
+            if (!sub) return;
+            const num = parseFloat(String(newVal || '').replace(',', '.'));
+            if (!isNaN(num) && num > 0) {
+                sub.weights[qIdx] = num;
+                autoGenerateRubric(false);
+                recalculateCurrent();
+                showToast(`Skor butir J${qIdx + 1} diubah menjadi ${num} & rumus nilai diperbarui.`);
             }
         }
 
@@ -1598,30 +2210,146 @@
             const analysis = window._currentAnalysis;
             if (!sub || !analysis) return;
 
+            const hasMcq = analysis.totalMcqCount > 0;
+            const hasEssay = analysis.totalEssayCount > 0;
+            const hasOther = analysis.totalOtherCount > 0;
+
             let thHtml = '<tr><th class="p-3 text-center">No</th><th class="p-3 min-w-[190px]">Nama Peserta Didik</th>';
             for (let q = 0; q < sub.questionCount; q++) {
-                thHtml += `<th class="p-2.5 text-center font-mono-num">J${q + 1}</th>`;
+                const isEss = isEssayQuestion(sub, q);
+                thHtml += `<th class="p-2.5 text-center font-mono-num ${isEss ? 'bg-amber-100/80 text-amber-900' : ''}" title="${isEss ? 'Butir Esai/Isian J' + (q + 1) : ''}">J${q + 1}</th>`;
             }
-            thHtml += '<th class="p-3 text-center">Nilai</th></tr>';
+            if (hasMcq) {
+                thHtml += '<th class="p-2.5 text-center bg-emerald-100/70 text-emerald-900 whitespace-nowrap" title="Jumlah Pilihan Ganda Benar">B PG</th>';
+                thHtml += '<th class="p-2.5 text-center bg-rose-100/70 text-rose-900 whitespace-nowrap" title="Jumlah Pilihan Ganda Salah">S PG</th>';
+                thHtml += '<th class="p-2.5 text-center bg-blue-100/80 text-blue-900 whitespace-nowrap" title="Total Skor Pilihan Ganda">Skor PG</th>';
+            }
+            if (hasEssay) {
+                thHtml += '<th class="p-2.5 text-center bg-amber-100/80 text-amber-900 whitespace-nowrap" title="Total Skor Perolehan Esai">Skor Esai</th>';
+            }
+            if (hasOther) {
+                thHtml += '<th class="p-2.5 text-center bg-purple-100/80 text-purple-900 whitespace-nowrap" title="Total Skor Jenis Soal Lainnya">Skor Lainnya</th>';
+            }
+            thHtml += '<th class="p-3 text-center whitespace-nowrap">Skor Total</th><th class="p-3 text-center whitespace-nowrap">Nilai Akhir</th></tr>';
             document.getElementById('theadTab4').innerHTML = thHtml;
 
             let keyRow = '<tr class="bg-amber-50/90 font-bold"><td class="p-3 text-center">-</td><td class="p-3 text-amber-900">KUNCI JAWABAN (Edit)</td>';
             for (let q = 0; q < sub.questionCount; q++) {
-                keyRow += `<td class="p-1.5 text-center"><input type="text" maxlength="2" value="${sub.keys[q]}" onchange="updateKeyAnswer(${q}, this.value)" class="w-8 text-center font-extrabold text-blue-700 bg-white border border-amber-300 rounded-lg py-0.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30"></td>`;
+                keyRow += `<td class="p-1.5 text-center"><input type="text" maxlength="12" value="${sub.keys[q]}" onchange="updateKeyAnswer(${q}, this.value)" class="w-16 text-center font-extrabold text-blue-700 bg-white border border-amber-300 rounded-lg py-0.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30"></td>`;
             }
-            keyRow += '<td class="p-3 text-center">-</td></tr>';
+            if (hasMcq) keyRow += `<td class="p-2.5 text-center text-emerald-800 font-mono-num">${analysis.totalMcqCount}</td><td class="p-2.5 text-center text-slate-400">0</td><td class="p-2.5 text-center text-slate-400">-</td>`;
+            if (hasEssay) keyRow += '<td class="p-2.5 text-center text-slate-400">-</td>';
+            if (hasOther) keyRow += '<td class="p-2.5 text-center text-slate-400">-</td>';
+            keyRow += '<td class="p-3 text-center">-</td><td class="p-3 text-center">-</td></tr>';
+
+            let scoreRow = '<tr class="bg-blue-50/90 font-bold border-b-2 border-slate-300"><td class="p-2.5 text-center text-blue-700">#</td><td class="p-2.5 text-blue-900">SKOR / BOBOT MAKS (Edit)</td>';
+            for (let q = 0; q < sub.questionCount; q++) {
+                const wDisp = Number(sub.weights[q].toFixed(2));
+                scoreRow += `<td class="p-1.5 text-center"><input type="number" step="0.25" min="0.1" value="${wDisp}" onchange="updateItemWeight(${q}, this.value)" class="w-14 text-center font-extrabold font-mono-num text-indigo-700 bg-white border border-blue-300 rounded-lg py-0.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></td>`;
+            }
+            if (hasMcq) scoreRow += `<td class="p-2.5 text-center text-slate-400">-</td><td class="p-2.5 text-center text-slate-400">-</td><td class="p-2.5 text-center font-mono-num text-blue-800">${analysis.maxMcqScore}</td>`;
+            if (hasEssay) scoreRow += `<td class="p-2.5 text-center font-mono-num text-amber-800">${analysis.maxEssayScore}</td>`;
+            if (hasOther) scoreRow += `<td class="p-2.5 text-center font-mono-num text-purple-800">${analysis.maxOtherScore}</td>`;
+            scoreRow += `<td class="p-2.5 text-center font-mono-num text-indigo-800">${analysis.maxPossibleScore}</td><td class="p-2.5 text-center font-mono-num text-indigo-800">100</td></tr>`;
 
             const studentRows = analysis.studentResults.map((st, idx) => {
                 let cells = `<td class="p-2.5 text-center font-mono-num text-slate-500">${idx + 1}</td><td class="p-2.5 font-medium text-slate-900 whitespace-nowrap">${st.name}</td>`;
                 for (let q = 0; q < sub.questionCount; q++) {
-                    const ok = st.itemScores[q] > 0;
-                    cells += `<td class="p-2 text-center font-semibold font-mono-num ${ok ? 'bg-emerald-50/80 text-emerald-700' : 'text-rose-500'}">${st.answers[q] || '-'}</td>`;
+                    const isEss = isEssayQuestion(sub, q);
+                    if (isEss) {
+                        const maxW = Number(sub.weights[q].toFixed(2));
+                        const gotSc = Number(st.itemScores[q].toFixed(2));
+                        const rawTxt = String(st.answers[q] || '(Kosong)').replace(/"/g, '&quot;');
+                        cells += `<td class="p-1.5 text-center bg-amber-50/50" title="Data Excel / Jawaban Siswa: ${rawTxt}">
+                            <input type="number" step="0.5" min="0" max="${maxW}" value="${gotSc}" onchange="updateManualEssayScore(${idx}, ${q}, this.value)" class="w-14 text-center font-extrabold font-mono-num ${gotSc > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-300' : 'text-amber-800 bg-white border-amber-300'} border rounded-lg py-0.5 focus:outline-none focus:ring-2 focus:ring-blue-500/40">
+                        </td>`;
+                    } else {
+                        const ok = st.itemScores[q] > 0;
+                        cells += `<td class="p-2 text-center font-semibold font-mono-num ${ok ? 'bg-emerald-50/80 text-emerald-700' : 'text-rose-500'}">${st.answers[q] || '-'}</td>`;
+                    }
                 }
-                cells += `<td class="p-2.5 text-center font-extrabold font-mono-num text-slate-900">${st.finalGrade.toFixed(1)}</td>`;
+                if (hasMcq) {
+                    cells += `<td class="p-2.5 text-center font-extrabold font-mono-num bg-emerald-50/60 text-emerald-700">${st.mcqCorrect}</td>`;
+                    cells += `<td class="p-2.5 text-center font-bold font-mono-num bg-rose-50/60 text-rose-600">${st.mcqWrong}</td>`;
+                    cells += `<td class="p-2.5 text-center font-extrabold font-mono-num bg-blue-50/60 text-blue-800">${st.mcqScore}</td>`;
+                }
+                if (hasEssay) {
+                    cells += `<td class="p-2.5 text-center font-extrabold font-mono-num bg-amber-50/70 text-amber-800">${st.essayScore}</td>`;
+                }
+                if (hasOther) {
+                    cells += `<td class="p-2.5 text-center font-extrabold font-mono-num bg-purple-50/70 text-purple-800">${st.otherScore}</td>`;
+                }
+                cells += `<td class="p-2.5 text-center font-bold font-mono-num text-slate-800">${st.rawScore}</td><td class="p-2.5 text-center font-extrabold font-mono-num text-indigo-700">${st.finalGrade.toFixed(1)}</td>`;
                 return `<tr class="hover:bg-blue-50/30 transition-colors">${cells}</tr>`;
             }).join('');
 
-            document.getElementById('tbodyTab4').innerHTML = keyRow + studentRows;
+            document.getElementById('tbodyTab4').innerHTML = keyRow + scoreRow + studentRows;
+
+            const sumTerms = [];
+            const detailTerms = [];
+            if (hasMcq) {
+                sumTerms.push('Skor PG');
+                detailTerms.push(`Skor PG (Maks ${analysis.maxMcqScore})`);
+            }
+            if (hasEssay) {
+                sumTerms.push('Skor Esai');
+                detailTerms.push(`Skor Esai (Maks ${analysis.maxEssayScore})`);
+            }
+            if (hasOther) {
+                sumTerms.push('Skor Lainnya');
+                detailTerms.push(`Skor Lainnya (Maks ${analysis.maxOtherScore})`);
+            }
+            const formulaExpr = `Nilai Akhir = [ (${sumTerms.join(' + ')}) / ${analysis.maxPossibleScore} ] &times; 100`;
+
+            document.getElementById('rubricSummaryBadge').textContent = `Total Skor Maks: ${analysis.maxPossibleScore} (${detailTerms.join(' + ')})`;
+
+            const notesHtml = [];
+            if (hasMcq) {
+                const sampleMcq = (sub.rubrics || []).find(r => r.type.includes('Pilihan Ganda'));
+                notesHtml.push(`
+                    <div class="bg-white border border-blue-200/80 rounded-xl p-3">
+                        <div class="font-extrabold text-blue-800 mb-1">1. Rubrik Pilihan Ganda (${analysis.totalMcqCount} Butir &bull; Maks ${analysis.maxMcqScore})</div>
+                        <p class="text-slate-600 leading-relaxed">Jawaban benar (<b>B PG</b>) mendapat skor <b>${sampleMcq ? sampleMcq.maxScore : 1}</b> poin/butir; jawaban salah/kosong (<b>S PG</b>) mendapat <b>0</b>. <b>Skor PG = B PG &times; Bobot</b>.</p>
+                    </div>
+                `);
+            }
+            if (hasEssay) {
+                const sampleEss = (sub.rubrics || []).find(r => r.type.includes('Esai'));
+                notesHtml.push(`
+                    <div class="bg-white border border-amber-200/80 rounded-xl p-3">
+                        <div class="font-extrabold text-amber-800 mb-1">2. Rubrik Uraian / Esai (${analysis.totalEssayCount} Butir &bull; Maks ${analysis.maxEssayScore})</div>
+                        <p class="text-slate-600 leading-relaxed">Menggunakan langsung <b>skor perolehan esai</b> tiap butir (baik hasil koreksi <code>OTOMATIS</code> dari Excel maupun input <code>MANUAL</code>; maks <b>${sampleEss ? sampleEss.maxScore : 20}</b> poin/butir). <b>Skor Esai = &Sigma; Skor Butir Esai</b>.</p>
+                    </div>
+                `);
+            }
+            if (hasOther) {
+                notesHtml.push(`
+                    <div class="bg-white border border-purple-200/80 rounded-xl p-3">
+                        <div class="font-extrabold text-purple-800 mb-1">3. Rubrik Jenis Soal Lainnya (${analysis.totalOtherCount} Butir &bull; Maks ${analysis.maxOtherScore})</div>
+                        <p class="text-slate-600 leading-relaxed">Menggunakan langsung <b>skor perolehan butir</b> sesuai kunci/bobot masing-masing soal.</p>
+                    </div>
+                `);
+            }
+            notesHtml.push(`
+                <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-3 md:col-span-2">
+                    <div class="font-extrabold text-indigo-900 mb-1">Rumus Perhitungan Skor Total &amp; Nilai Akhir Otomatis</div>
+                    <p class="text-slate-700 leading-relaxed font-mono-num text-[11px] sm:text-xs">
+                        <b>Skor Total</b> = ${sumTerms.join(' + ')} (Maksimal = ${analysis.maxPossibleScore}) &nbsp;|&nbsp;
+                        <b>${formulaExpr}</b>
+                    </p>
+                </div>
+            `);
+            document.getElementById('rubricQuickNotes').innerHTML = notesHtml.join('');
+
+            document.getElementById('tbodyRubricAuto').innerHTML = (sub.rubrics || []).map(rb => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="p-2.5 text-center font-bold font-mono-num text-slate-800">J${rb.number}</td>
+                    <td class="p-2.5"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${rb.type.includes('Esai') ? 'bg-amber-100 text-amber-800 border-amber-300' : rb.type.includes('Isian') ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-indigo-50 text-indigo-700 border-indigo-200/70'} border">${rb.type}</span></td>
+                    <td class="p-2.5 text-center font-extrabold text-blue-700">${rb.key}</td>
+                    <td class="p-2.5 text-center font-extrabold font-mono-num text-slate-900">${rb.maxScore}</td>
+                    <td class="p-2.5 text-slate-700 leading-relaxed">${rb.criteria}</td>
+                </tr>
+            `).join('');
         }
 
         function renderTab5() {
@@ -1629,22 +2357,23 @@
             if (!analysis) return;
 
             document.getElementById('formulaSummaryBox').innerHTML = `
-                <div class="font-bold text-slate-900 text-sm mb-1.5 flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-blue-600"></span>
-                    <span>Rumus &amp; Parameter Perhitungan Perangkat Tes</span>
+                <div class="font-extrabold text-slate-900 text-xs sm:text-sm">Ringkasan Parameter &amp; Rumus Evaluasi Perangkat Tes</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] sm:text-xs text-slate-700 mt-1">
+                    <div>&bull; <b>Jumlah Peserta (JS / N):</b> <span class="font-mono-num font-bold">${analysis.N}</span> siswa (Kelompok Atas &amp; Bawah = <span class="font-mono-num font-bold">${analysis.groupSize}</span> siswa)</div>
+                    <div>&bull; <b>Batas Validitas (r<sub>tabel</sub>, &alpha;=0,05):</b> <span class="font-mono-num font-bold text-blue-700">${analysis.rTable}</span></div>
+                    <div>&bull; <b>Jumlah Varians Butir (&Sigma;&sigma;<sub>b</sub><sup>2</sup>):</b> <span class="font-mono-num font-bold">${analysis.sumItemVariances.toFixed(4)}</span> | <b>Varians Total (&sigma;<sub>t</sub><sup>2</sup>):</b> <span class="font-mono-num font-bold">${analysis.totalVariance.toFixed(4)}</span></div>
+                    <div>&bull; <b>Reliabilitas Alpha Cronbach (r<sub>11</sub>):</b> <span class="font-mono-num font-bold text-emerald-700">${analysis.reliabilityAlpha.toFixed(4)}</span> (${analysis.relLabel})</div>
                 </div>
-                <div class="text-slate-700">&bull; <b>Jumlah Peserta (JS / N):</b> <span class="font-mono-num font-bold">${analysis.N}</span> siswa &nbsp;|&nbsp; <b>Kelompok Atas/Bawah (J<sub>A</sub> = J<sub>B</sub>):</b> <span class="font-mono-num font-bold">${analysis.groupSize}</span> siswa &nbsp;|&nbsp; <b>r<sub>tabel</sub> (&alpha;=0,05):</b> <span class="font-mono-num font-bold">${analysis.rTable}</span></div>
-                <div class="text-slate-700">&bull; <b>Reliabilitas Alpha Cronbach (r<sub>11</sub>):</b> (${analysis.Q} / ${Math.max(1, analysis.Q - 1)}) &times; [1 &minus; (${analysis.sumItemVariances.toFixed(4)} / ${analysis.totalVariance.toFixed(4)})] = <span class="font-extrabold font-mono-num text-blue-700">${analysis.reliabilityAlpha.toFixed(4)} (${analysis.relLabel})</span></div>
             `;
 
             document.getElementById('tbodyTab5').innerHTML = analysis.items.map(it => `
-                <tr class="hover:bg-blue-50/30 transition-colors align-top">
-                    <td class="p-3.5 text-center font-bold">Soal ${it.number}<div class="text-[11px] font-extrabold text-blue-700 mt-0.5">Kunci: ${it.key}</div></td>
-                    <td class="p-3.5 font-mono-num text-[11px]"><i>P</i> = ${it.correctTotal} / ${analysis.N} = <b class="text-slate-900">${it.pValue.toFixed(4)}</b><div class="font-sans text-[11px] text-slate-500 mt-0.5">Kategori: ${it.pCategory}</div></td>
-                    <td class="p-3.5 font-mono-num text-[11px]"><i>DP</i> = (${it.upperCorrect}/${it.groupSize}) &minus; (${it.lowerCorrect}/${it.groupSize}) = <b class="text-slate-900">${it.dpValue.toFixed(4)}</b><div class="font-sans text-[11px] text-slate-500 mt-0.5">Kategori: ${it.dpCategory}</div></td>
-                    <td class="p-3.5 font-mono-num text-[11px]"><i>r</i> = ${it.sumDxDy.toFixed(2)} / &radic;(${it.sumDx2.toFixed(2)}&times;${it.sumDy2.toFixed(2)}) = <b class="text-slate-900">${it.rValue.toFixed(4)}</b><div class="font-sans text-[11px] mt-0.5 ${it.isValid ? 'text-emerald-600 font-semibold' : 'text-rose-600 font-semibold'}">${it.isValid ? 'Valid (> r tabel)' : 'Tidak Valid'}</div></td>
-                    <td class="p-3.5 font-mono-num text-[11px]">&sigma;<sub>b</sub><sup>2</sup> = ${it.sumDx2.toFixed(3)} / ${analysis.N} = <b class="text-slate-900">${it.itemVariance.toFixed(4)}</b></td>
-                    <td class="p-3.5 font-mono-num text-[11px] text-slate-600">${it.activeOpts.map(o => `${o}: ${it.optionCounts[o]}/${analysis.N} (${((it.optionCounts[o] / analysis.N) * 100).toFixed(1)}%)`).join('<br>')}</td>
+                <tr class="hover:bg-blue-50/30 transition-colors">
+                    <td class="p-3.5 text-center font-bold font-mono-num text-slate-900">J${it.number}<div class="text-[10px] font-normal text-blue-700">Kunci: ${it.key} (Bobot: ${it.weight})</div></td>
+                    <td class="p-3.5 font-mono-num text-[11px] text-slate-700">${it.isEssay ? `P = ${it.meanItem.toFixed(2)} / ${it.weight}` : `P = ${it.correctTotal} / ${analysis.N}`} = <b>${it.pValue.toFixed(4)}</b><div class="font-sans text-slate-500">(${it.pCategory})</div></td>
+                    <td class="p-3.5 font-mono-num text-[11px] text-slate-700">${it.isEssay ? `DP = (${it.upperMean.toFixed(2)} &minus; ${it.lowerMean.toFixed(2)}) / ${it.weight}` : `DP = (${it.upperCorrect}/${it.groupSize}) &minus; (${it.lowerCorrect}/${it.groupSize})`} = <b>${it.dpValue.toFixed(4)}</b><div class="font-sans text-slate-500">(${it.dpCategory})</div></td>
+                    <td class="p-3.5 font-mono-num text-[11px] text-slate-700">r = ${it.sumDxDy.toFixed(2)} / &radic;(${it.sumDx2.toFixed(2)}&times;${it.sumDy2.toFixed(2)}) = <b class="${it.isValid ? 'text-emerald-700' : 'text-rose-600'}">${it.rValue.toFixed(4)}</b></td>
+                    <td class="p-3.5 font-mono-num text-[11px] text-slate-700">&sigma;<sub>b</sub><sup>2</sup> = ${it.sumDx2.toFixed(3)} / ${analysis.N} = <b>${it.itemVariance.toFixed(4)}</b></td>
+                    <td class="p-3.5 font-mono-num text-[11px] text-slate-600">${it.optSummary}</td>
                 </tr>
             `).join('');
         }
@@ -1686,39 +2415,58 @@
             const analysis = window._currentAnalysis;
             if (!sub || !analysis) return;
 
+            const hasMcq = analysis.totalMcqCount > 0;
+            const hasEssay = analysis.totalEssayCount > 0;
+            const hasOther = analysis.totalOtherCount > 0;
+
             const s1Data = [
                 ['LAPORAN ANALISIS TINGKAT KESUKARAN, DAYA PEMBEDA & VALIDITAS'],
                 [`Mapel: ${sub.name} | Kelas: ${sub.kelas} | Ujian: ${sub.examName} | Guru: ${sub.teacherName}`],
                 [],
-                ['No Butir', 'Kunci', 'Bobot', 'Jml Benar', 'Kesukaran (P)', 'Kategori P', 'Daya Beda (DP)', 'Kategori DP', 'Validitas (r)', 'Status Validitas', 'Sebaran Jawaban', 'Rekomendasi', 'Keterangan']
+                ['No Butir', 'Kunci', 'Bobot', 'Jml Benar / Rata2', 'Kesukaran (P)', 'Kategori P', 'Daya Beda (DP)', 'Kategori DP', 'Validitas (r)', 'Status Validitas', 'Sebaran Jawaban', 'Rekomendasi', 'Keterangan']
             ];
             analysis.items.forEach(it => {
                 s1Data.push([
-                    it.number, it.key, it.weight, it.correctTotal,
+                    it.number, it.key, it.weight, it.isEssay ? Number(it.meanItem.toFixed(2)) : it.correctTotal,
                     Number(it.pValue.toFixed(4)), it.pCategory,
                     Number(it.dpValue.toFixed(4)), it.dpCategory,
                     Number(it.rValue.toFixed(4)), it.isValid ? 'Valid' : 'Tidak Valid',
-                    it.optSummary, it.recommendation, it.recReason
+                    it.optSummary.replace(/&bull;/g, '|'), it.recommendation, it.recReason
                 ]);
             });
 
+            const mcqItemsExcel = analysis.items.filter(it => !it.isEssay);
+            const essayItemsExcel = analysis.items.filter(it => it.isEssay);
             const s2Data = [
-                ['ANALISIS EFEKTIVITAS PENGECOH (DISTRAKTOR)'],
+                ['ANALISIS EFEKTIVITAS PENGECOH (KHUSUS PILIHAN GANDA)'],
                 [],
                 ['No Butir', 'Kunci', 'Opsi A', 'Opsi B', 'Opsi C', 'Opsi D', 'Opsi E', 'Status Pengecoh']
             ];
-            analysis.items.forEach(it => {
+            mcqItemsExcel.forEach(it => {
                 const fmt = (o) => `${it.optionCounts[o] || 0} (${(((it.optionCounts[o] || 0) / analysis.N) * 100).toFixed(1)}%)`;
                 s2Data.push([
                     it.number, it.key, fmt('A'), fmt('B'), fmt('C'), fmt('D'), fmt('E'),
                     it.distractorEffective ? 'Efektif (>= 5%)' : `Lemah: ${it.weakDistractors.join(', ')}`
                 ]);
             });
+            if (essayItemsExcel.length > 0) {
+                s2Data.push(
+                    [],
+                    ['DISTRIBUSI CAPAIAN SKOR BUTIR URAIAN / ESAI (NON-PG)'],
+                    ['No Butir', 'Mode / Kunci', 'Skor Maks', 'Skor Min', 'Skor Maks Siswa', 'Rata-Rata Skor', 'Tingkat Penguasaan (%)', 'Kategori Kesukaran']
+                );
+                essayItemsExcel.forEach(it => {
+                    s2Data.push([
+                        it.number, it.key, it.weight, it.minItemScore, it.maxItemScore,
+                        Number(it.meanItem.toFixed(2)), Number(it.masteryPct.toFixed(1)), it.pCategory
+                    ]);
+                });
+            }
 
             const s3Data = [
                 ['REKAPITULASI NILAI & PERINGKAT PESERTA DIDIK'],
                 [],
-                ['Peringkat', 'Nama Peserta Didik', 'Kelompok Analisis', 'Jumlah Benar', 'Skor Mentah', 'Nilai Akhir', 'Status KKM']
+                ['Peringkat', 'Nama Peserta Didik', 'Kelompok Analisis', 'Butir Tuntas', 'Skor Mentah', 'Nilai Akhir', 'Status KKM']
             ];
             analysis.ranked.forEach(st => {
                 s3Data.push([st.rank, st.name, st.groupLabel, st.correctCount, st.rawScore, Number(st.finalGrade.toFixed(2)), st.passed ? 'TUNTAS' : 'BELUM TUNTAS']);
@@ -1726,34 +2474,72 @@
 
             const mHeader = ['No', 'Nama Siswa'];
             const mKunci = ['', 'KUNCI JAWABAN'];
+            const mSkor = ['', 'SKOR / BOBOT MAKS'];
             for (let q = 0; q < sub.questionCount; q++) {
                 mHeader.push('J' + (q + 1));
                 mKunci.push(sub.keys[q]);
+                mSkor.push(Number(sub.weights[q].toFixed(2)));
+            }
+            if (hasMcq) {
+                mHeader.push('B PG', 'S PG', 'Skor PG');
+                mKunci.push(analysis.totalMcqCount, 0, '');
+                mSkor.push('', '', analysis.maxMcqScore);
+            }
+            if (hasEssay) {
+                mHeader.push('Skor Esai');
+                mKunci.push('');
+                mSkor.push(analysis.maxEssayScore);
+            }
+            if (hasOther) {
+                mHeader.push('Skor Lainnya');
+                mKunci.push('');
+                mSkor.push(analysis.maxOtherScore);
             }
             mHeader.push('Skor Total', 'Nilai Akhir');
             mKunci.push('', '');
+            mSkor.push(analysis.maxPossibleScore, 100);
 
-            const s4Data = [mHeader, mKunci];
+            const s4Data = [mHeader, mKunci, mSkor];
             analysis.studentResults.forEach((st, idx) => {
-                const row = [idx + 1, st.name, ...st.answers, st.rawScore, Number(st.finalGrade.toFixed(2))];
-                s4Data.push(row);
+                const cells = [];
+                for (let q = 0; q < sub.questionCount; q++) {
+                    cells.push(isEssayQuestion(sub, q) ? Number(st.itemScores[q].toFixed(2)) : (st.answers[q] || '-'));
+                }
+                if (hasMcq) cells.push(st.mcqCorrect, st.mcqWrong, st.mcqScore);
+                if (hasEssay) cells.push(st.essayScore);
+                if (hasOther) cells.push(st.otherScore);
+                s4Data.push([idx + 1, st.name, ...cells, st.rawScore, Number(st.finalGrade.toFixed(2))]);
+            });
+
+            const formulaParts = [];
+            if (hasMcq) formulaParts.push('Skor PG');
+            if (hasEssay) formulaParts.push('Skor Esai');
+            if (hasOther) formulaParts.push('Skor Lainnya');
+            s4Data.push(
+                [],
+                ['RUMUS PERHITUNGAN NILAI AKHIR:', `Nilai Akhir = [(${formulaParts.join(' + ')}) / ${analysis.maxPossibleScore}] x 100`],
+                ['KETERANGAN RUBRIK PENSKORAN OTOMATIS SESUAI JENIS SOAL'],
+                ['Butir', 'Jenis Soal', 'Kunci / Mode', 'Skor Maks', 'Pedoman Rubrik Penskoran']
+            );
+            (sub.rubrics || []).forEach(rb => {
+                s4Data.push([`J${rb.number}`, rb.type, rb.key, rb.maxScore, rb.criteria.replace(/\u2022/g, '|')]);
             });
 
             const s5Data = [
                 ['RINCIAN LANGKAH PERHITUNGAN ANALISIS BUTIR SOAL'],
                 [`N = ${analysis.N} | Kelompok Atas/Bawah = ${analysis.groupSize} | Reliabilitas Alpha (r11) = ${analysis.reliabilityAlpha.toFixed(4)} (${analysis.relLabel})`],
                 [],
-                ['Butir', 'Kunci', 'Langkah 1: Kesukaran (P = B/JS)', 'Langkah 2: Daya Beda (DP)', 'Langkah 3: Validitas (rxy)', 'Langkah 4: Varians Butir', 'Langkah 5: Sebaran Pengecoh']
+                ['Butir', 'Kunci', 'Langkah 1: Kesukaran (P)', 'Langkah 2: Daya Beda (DP)', 'Langkah 3: Validitas (rxy)', 'Langkah 4: Varians Butir', 'Langkah 5: Sebaran Pengecoh']
             ];
             analysis.items.forEach(it => {
                 s5Data.push([
                     `Soal ${it.number}`,
                     it.key,
-                    `P = ${it.correctTotal} / ${analysis.N} = ${it.pValue.toFixed(4)} (${it.pCategory})`,
-                    `DP = (${it.upperCorrect}/${it.groupSize}) - (${it.lowerCorrect}/${it.groupSize}) = ${it.dpValue.toFixed(4)} (${it.dpCategory})`,
+                    it.isEssay ? `P = ${it.meanItem.toFixed(2)} / ${it.weight} = ${it.pValue.toFixed(4)} (${it.pCategory})` : `P = ${it.correctTotal} / ${analysis.N} = ${it.pValue.toFixed(4)} (${it.pCategory})`,
+                    it.isEssay ? `DP = (${it.upperMean.toFixed(2)} - ${it.lowerMean.toFixed(2)}) / ${it.weight} = ${it.dpValue.toFixed(4)} (${it.dpCategory})` : `DP = (${it.upperCorrect}/${it.groupSize}) - (${it.lowerCorrect}/${it.groupSize}) = ${it.dpValue.toFixed(4)} (${it.dpCategory})`,
                     `r = ${it.sumDxDy.toFixed(2)} / sqrt(${it.sumDx2.toFixed(2)}*${it.sumDy2.toFixed(2)}) = ${it.rValue.toFixed(4)}`,
                     `Var = ${it.sumDx2.toFixed(3)} / ${analysis.N} = ${it.itemVariance.toFixed(4)}`,
-                    it.optSummary
+                    it.optSummary.replace(/&bull;/g, '|')
                 ]);
             });
 
@@ -1786,6 +2572,9 @@
             const analysis = window._currentAnalysis;
             if (!sub || !analysis) return;
 
+            const hasMcq = analysis.totalMcqCount > 0;
+            const hasEssay = analysis.totalEssayCount > 0;
+            const hasOther = analysis.totalOtherCount > 0;
             const schoolTitle = (sub.schoolName && sub.schoolName !== '-') ? sub.schoolName.toUpperCase() : 'SATUAN PENDIDIKAN / SEKOLAH';
             const yearNow = new Date().getFullYear();
 
@@ -1794,7 +2583,7 @@
                     <td style="text-align:center;"><b>${it.number}</b></td>
                     <td style="text-align:center;"><b>${it.key}</b></td>
                     <td style="text-align:center;">${it.weight}</td>
-                    <td style="text-align:center;">${it.correctTotal}/${analysis.N}</td>
+                    <td style="text-align:center;">${it.isEssay ? `&mu; ${it.meanItem.toFixed(1)}/${it.weight}` : `${it.correctTotal}/${analysis.N}`}</td>
                     <td style="text-align:center;"><b>${it.pValue.toFixed(2)}</b><br/><i>(${it.pCategory})</i></td>
                     <td style="text-align:center;"><b>${it.dpValue.toFixed(2)}</b><br/><i>(${it.dpCategory})</i></td>
                     <td style="text-align:center;"><b>${it.rValue.toFixed(2)}</b><br/><i>(${it.isValid ? 'Valid' : 'Tidak Valid'})</i></td>
@@ -1803,7 +2592,10 @@
                 </tr>
             `).join('');
 
-            const part2Rows = analysis.items.map(it => {
+            const mcqWordItems = analysis.items.filter(it => !it.isEssay);
+            const essayWordItems = analysis.items.filter(it => it.isEssay);
+
+            const part2McqRows = mcqWordItems.map(it => {
                 const fmtOpt = (o) => {
                     const cnt = it.optionCounts[o] || 0;
                     const pct = analysis.N > 0 ? (cnt / analysis.N) * 100 : 0;
@@ -1826,6 +2618,65 @@
                 `;
             }).join('');
 
+            const part2EssayRows = essayWordItems.map(it => {
+                const statusTxt = it.meanItem === 0
+                    ? '<i>Skor belum diinput (0)</i>'
+                    : it.dpValue >= 0.40
+                        ? '<b>Sebaran Baik &amp; Pembeda Kuat</b>'
+                        : 'Terdapat Variasi Capaian Skor';
+                return `
+                    <tr>
+                        <td style="text-align:center;"><b>${it.number}</b></td>
+                        <td style="text-align:center;"><b>${it.key}</b></td>
+                        <td style="text-align:center;">${it.weight}</td>
+                        <td style="text-align:center;">${it.minItemScore} &ndash; ${it.maxItemScore}</td>
+                        <td style="text-align:center;"><b>${it.meanItem.toFixed(2)}</b></td>
+                        <td style="text-align:center;"><b>${it.masteryPct.toFixed(1)}%</b> (${it.pCategory})</td>
+                        <td>${statusTxt}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const part2SectionHtml = `
+                ${mcqWordItems.length > 0 ? `
+                    <h2 style="font-size:10.5pt; margin:6pt 0 3pt 0; color:#1e3a8a;">A. Analisis Efektivitas Pengecoh Butir Pilihan Ganda (${mcqWordItems.length} Butir)</h2>
+                    <p style="font-size:9pt; margin:0 0 4pt 0;">Kriteria: Opsi pengecoh (selain kunci) dinyatakan efektif apabila dipilih oleh <b>minimal 5%</b> peserta tes.</p>
+                    <table class="grid">
+                        <thead>
+                            <tr>
+                                <th width="6%">No</th>
+                                <th width="8%">Kunci</th>
+                                <th width="13%">Opsi A</th>
+                                <th width="13%">Opsi B</th>
+                                <th width="13%">Opsi C</th>
+                                <th width="13%">Opsi D</th>
+                                <th width="13%">Opsi E</th>
+                                <th width="21%">Status Pengecoh</th>
+                            </tr>
+                        </thead>
+                        <tbody>${part2McqRows}</tbody>
+                    </table>
+                ` : ''}
+                ${essayWordItems.length > 0 ? `
+                    <h2 style="font-size:10.5pt; margin:12pt 0 3pt 0; color:#1e3a8a;">${mcqWordItems.length > 0 ? 'B. ' : ''}Distribusi Capaian Skor Butir Uraian / Esai (${essayWordItems.length} Butir Non-PG)</h2>
+                    <p style="font-size:9pt; margin:0 0 4pt 0;">Catatan Metodologis: Butir soal uraian/esai tidak menggunakan opsi pengecoh A&ndash;E, melainkan dievaluasi melalui rentang skor perolehan, rata-rata skor (&mu;), dan persentase penguasaan peserta didik.</p>
+                    <table class="grid">
+                        <thead>
+                            <tr>
+                                <th width="7%">No</th>
+                                <th width="13%">Mode / Kunci</th>
+                                <th width="10%">Skor Maks</th>
+                                <th width="15%">Rentang Skor</th>
+                                <th width="13%">Rata-Rata (&mu;)</th>
+                                <th width="18%">Tingkat Penguasaan</th>
+                                <th width="24%">Evaluasi Sebaran Skor</th>
+                            </tr>
+                        </thead>
+                        <tbody>${part2EssayRows}</tbody>
+                    </table>
+                ` : ''}
+            `;
+
             const part3Rows = analysis.ranked.map(st => `
                 <tr>
                     <td style="text-align:center;"><b>${st.rank}</b></td>
@@ -1838,45 +2689,115 @@
                 </tr>
             `).join('');
 
-            let thCols = '<th>No</th><th style="text-align:left; min-width:110pt;">Nama Peserta Didik</th>';
+            let thCols = '<th>No</th><th style="text-align:left; min-width:105pt;">Nama Peserta Didik</th>';
             let kunciCols = '<td style="text-align:center;">-</td><td><b>KUNCI JAWABAN</b></td>';
+            let skorCols = '<td style="text-align:center;">#</td><td><b>SKOR / BOBOT MAKS</b></td>';
             for (let q = 0; q < sub.questionCount; q++) {
                 thCols += `<th>${q + 1}</th>`;
                 kunciCols += `<td style="text-align:center; background:#fef9c3;"><b>${sub.keys[q]}</b></td>`;
+                skorCols += `<td style="text-align:center; background:#dbeafe;"><b>${Number(sub.weights[q].toFixed(2))}</b></td>`;
+            }
+            if (hasMcq) {
+                thCols += '<th style="background:#dcfce7;">B PG</th><th style="background:#fee2e2;">S PG</th><th style="background:#dbeafe;">Skor PG</th>';
+                kunciCols += `<td style="text-align:center; background:#dcfce7;"><b>${analysis.totalMcqCount}</b></td><td style="text-align:center;">0</td><td style="text-align:center;">-</td>`;
+                skorCols += `<td style="text-align:center;">-</td><td style="text-align:center;">-</td><td style="text-align:center; background:#dbeafe;"><b>${analysis.maxMcqScore}</b></td>`;
+            }
+            if (hasEssay) {
+                thCols += '<th style="background:#fef3c7;">Skor Esai</th>';
+                kunciCols += '<td style="text-align:center;">-</td>';
+                skorCols += `<td style="text-align:center; background:#fef3c7;"><b>${analysis.maxEssayScore}</b></td>`;
+            }
+            if (hasOther) {
+                thCols += '<th style="background:#f3e8ff;">Skor Lain</th>';
+                kunciCols += '<td style="text-align:center;">-</td>';
+                skorCols += `<td style="text-align:center; background:#f3e8ff;"><b>${analysis.maxOtherScore}</b></td>`;
             }
             thCols += '<th>Skor</th><th>Nilai</th>';
             kunciCols += '<td style="text-align:center;">-</td><td style="text-align:center;">-</td>';
+            skorCols += `<td style="text-align:center; background:#dbeafe;"><b>${analysis.maxPossibleScore}</b></td><td style="text-align:center; background:#dbeafe;"><b>100</b></td>`;
 
             const studentMatrixRows = analysis.studentResults.map((st, sIdx) => {
                 let tds = `<td style="text-align:center;">${sIdx + 1}</td><td style="white-space:nowrap;">${st.name}</td>`;
                 for (let q = 0; q < sub.questionCount; q++) {
-                    const ans = st.answers[q] || '-';
-                    const ok = st.itemScores[q] > 0;
-                    tds += `<td style="text-align:center; ${ok ? 'background:#dcfce7; font-weight:bold;' : 'color:#b91c1c;'}">${ans}</td>`;
+                    if (isEssayQuestion(sub, q)) {
+                        const sc = Number(st.itemScores[q].toFixed(2));
+                        tds += `<td style="text-align:center; ${sc > 0 ? 'background:#dcfce7; font-weight:bold;' : 'background:#fef3c7; color:#92400e;'}">${sc}</td>`;
+                    } else {
+                        const ans = st.answers[q] || '-';
+                        const ok = st.itemScores[q] > 0;
+                        tds += `<td style="text-align:center; ${ok ? 'background:#dcfce7; font-weight:bold;' : 'color:#b91c1c;'}">${ans}</td>`;
+                    }
+                }
+                if (hasMcq) {
+                    tds += `<td style="text-align:center; background:#dcfce7; font-weight:bold; color:#166534;">${st.mcqCorrect}</td>`;
+                    tds += `<td style="text-align:center; background:#fee2e2; color:#991b1b;">${st.mcqWrong}</td>`;
+                    tds += `<td style="text-align:center; background:#eff6ff; font-weight:bold; color:#1e40af;">${st.mcqScore}</td>`;
+                }
+                if (hasEssay) {
+                    tds += `<td style="text-align:center; background:#fffbeb; font-weight:bold; color:#92400e;">${st.essayScore}</td>`;
+                }
+                if (hasOther) {
+                    tds += `<td style="text-align:center; background:#faf5ff; font-weight:bold; color:#6b21a8;">${st.otherScore}</td>`;
                 }
                 tds += `<td style="text-align:center;"><b>${st.rawScore}</b></td><td style="text-align:center;"><b>${st.finalGrade.toFixed(1)}</b></td>`;
                 return `<tr>${tds}</tr>`;
             }).join('');
 
-            const matrixFontSize = sub.questionCount > 35 ? '6.5pt' : sub.questionCount > 25 ? '7.5pt' : '8.5pt';
+            const rubricWordRows = (sub.rubrics || []).map(rb => `
+                <tr>
+                    <td style="text-align:center;"><b>J${rb.number}</b></td>
+                    <td>${rb.type}</td>
+                    <td style="text-align:center;"><b>${rb.key}</b></td>
+                    <td style="text-align:center;"><b>${rb.maxScore}</b></td>
+                    <td>${rb.criteria}</td>
+                </tr>
+            `).join('');
+
+            const sumTermsWord = [];
+            if (hasMcq) sumTermsWord.push('Skor PG');
+            if (hasEssay) sumTermsWord.push('Skor Esai');
+            if (hasOther) sumTermsWord.push('Skor Lainnya');
+
+            const matrixFontSize = sub.questionCount > 35 ? '6pt' : sub.questionCount > 25 ? '7pt' : '8pt';
             const part4UnifiedTable = `
                 <table class="grid matrix-grid" style="font-size:${matrixFontSize};">
                     <thead><tr>${thCols}</tr></thead>
                     <tbody>
                         <tr>${kunciCols}</tr>
+                        <tr>${skorCols}</tr>
                         ${studentMatrixRows}
                     </tbody>
+                </table>
+                <div style="margin-top:8pt; padding:6pt 8pt; border:1px solid #94a3b8; background:#f8fafc; font-size:8.5pt;">
+                    <b>Keterangan Rekap per Jenis Soal &amp; Rumus Nilai Akhir:</b><br/>
+                    ${hasMcq ? `&bull; <b>Pilihan Ganda (${analysis.totalMcqCount} Butir, Maks ${analysis.maxMcqScore}):</b> <b>B PG</b> = Jumlah Benar, <b>S PG</b> = Jumlah Salah, <b>Skor PG</b> = B PG &times; Bobot Butir PG.<br/>` : ''}
+                    ${hasEssay ? `&bull; <b>Uraian / Esai (${analysis.totalEssayCount} Butir, Maks ${analysis.maxEssayScore}):</b> <b>Skor Esai</b> = Jumlah langsung skor perolehan seluruh butir esai (mode <code>OTOMATIS</code> maupun <code>MANUAL</code>).<br/>` : ''}
+                    ${hasOther ? `&bull; <b>Jenis Soal Lainnya (${analysis.totalOtherCount} Butir, Maks ${analysis.maxOtherScore}):</b> <b>Skor Lain</b> = Jumlah skor perolehan butir lainnya.<br/>` : ''}
+                    &bull; <b>Rumus Perhitungan Nilai Akhir:</b> <i>Skor Total</i> = ${sumTermsWord.join(' + ')} &nbsp;|&nbsp; <b>Nilai Akhir = [ (${sumTermsWord.join(' + ')}) / ${analysis.maxPossibleScore} ] &times; 100</b>
+                </div>
+                <h2 style="font-size:10.5pt; margin-top:8pt; margin-bottom:4pt; text-transform:uppercase;">Keterangan Rubrik Penskoran Otomatis per Butir</h2>
+                <table class="grid" style="font-size:8pt;">
+                    <thead>
+                        <tr>
+                            <th width="8%">Butir</th>
+                            <th width="20%">Jenis Soal</th>
+                            <th width="10%">Kunci / Mode</th>
+                            <th width="10%">Skor Maks</th>
+                            <th width="52%">Pedoman / Kriteria Rubrik Penskoran</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rubricWordRows}</tbody>
                 </table>
             `;
 
             const part5Rows = analysis.items.map(it => `
                 <tr>
                     <td style="text-align:center;"><b>${it.number}</b><br/>(Kunci: ${it.key})</td>
-                    <td><i>P</i> = ${it.correctTotal} / ${analysis.N} = <b>${it.pValue.toFixed(4)}</b><br/>(${it.pCategory})</td>
-                    <td><i>DP</i> = (${it.upperCorrect}/${it.groupSize}) &minus; (${it.lowerCorrect}/${it.groupSize})<br/>= ${(it.upperCorrect / it.groupSize).toFixed(3)} &minus; ${(it.lowerCorrect / it.groupSize).toFixed(3)} = <b>${it.dpValue.toFixed(4)}</b></td>
+                    <td>${it.isEssay ? `<i>P</i> = ${it.meanItem.toFixed(2)} / ${it.weight}` : `<i>P</i> = ${it.correctTotal} / ${analysis.N}`} = <b>${it.pValue.toFixed(4)}</b><br/>(${it.pCategory})</td>
+                    <td>${it.isEssay ? `<i>DP</i> = (${it.upperMean.toFixed(2)} &minus; ${it.lowerMean.toFixed(2)}) / ${it.weight}` : `<i>DP</i> = (${it.upperCorrect}/${it.groupSize}) &minus; (${it.lowerCorrect}/${it.groupSize})`}<br/>= <b>${it.dpValue.toFixed(4)}</b> (${it.dpCategory})</td>
                     <td><i>r</i> = ${it.sumDxDy.toFixed(2)} / &radic;(${it.sumDx2.toFixed(2)}&times;${it.sumDy2.toFixed(2)})<br/>= <b>${it.rValue.toFixed(4)}</b> (${it.isValid ? 'Valid' : 'Tidak Valid'})</td>
                     <td>&sigma;<sub>b</sub><sup>2</sup> = ${it.sumDx2.toFixed(3)} / ${analysis.N}<br/>= <b>${it.itemVariance.toFixed(4)}</b></td>
-                    <td>${it.activeOpts.map(o => `${o}: ${it.optionCounts[o]}/${analysis.N} (${((it.optionCounts[o] / analysis.N) * 100).toFixed(1)}%)`).join('<br/>')}</td>
+                    <td>${it.isEssay ? it.optSummary : it.activeOpts.map(o => `${o}: ${it.optionCounts[o]}/${analysis.N} (${((it.optionCounts[o] / analysis.N) * 100).toFixed(1)}%)`).join('<br/>')}</td>
                 </tr>
             `).join('');
 
@@ -1926,7 +2847,7 @@
                                 <td><b>Guru Pengampu</b></td><td>${sub.teacherName}</td>
                             </tr>
                             <tr>
-                                <td><b>Jumlah Peserta / Soal</b></td><td>${analysis.N} Siswa / ${analysis.Q} Butir</td>
+                                <td><b>Jumlah Peserta / Soal</b></td><td>${analysis.N} Siswa / ${analysis.Q} Butir (Maks: ${analysis.maxPossibleScore})</td>
                                 <td><b>Reliabilitas (r<sub>11</sub>)</b></td><td><b>${analysis.reliabilityAlpha.toFixed(4)}</b> (${analysis.relLabel})</td>
                             </tr>
                             <tr>
@@ -1954,8 +2875,8 @@
                                 </tr>
                                 <tr>
                                     <td style="text-align:center;"><b>Bagian 2</b></td>
-                                    <td><b>Analisis Efektivitas Pengecoh (Distraktor)</b></td>
-                                    <td>Distribusi jumlah dan persentase pemilih tiap opsi jawaban (A&ndash;E) beserta identifikasi pengecoh lemah (&lt; 5%).</td>
+                                    <td><b>Analisis Efektivitas Pengecoh PG &amp; Sebaran Skor Uraian</b></td>
+                                    <td>Tabel khusus distribusi opsi A&ndash;E untuk butir PG (&ge; 5%) serta tabel terpisah evaluasi sebaran capaian skor butir Uraian/Esai.</td>
                                     <td style="text-align:center;">Portrait</td>
                                 </tr>
                                 <tr>
@@ -1966,8 +2887,8 @@
                                 </tr>
                                 <tr>
                                     <td style="text-align:center;"><b>Bagian 4</b></td>
-                                    <td><b>Matriks Tabulasi Jawaban Peserta Didik &amp; Kunci Jawaban</b></td>
-                                    <td>Tabulasi lengkap seluruh respon peserta didik pada butir 1 s.d. ${sub.questionCount} dalam satu tabel utuh menyambung beserta kunci jawaban.</td>
+                                    <td><b>Matriks Jawaban, Skor per Jenis Soal &amp; Keterangan Rubrik</b></td>
+                                    <td>Tabulasi lengkap respon PG, skor esai, rekap Skor PG &amp; Skor Esai terpisah, rumus nilai akhir, dan keterangan rubrik penskoran.</td>
                                     <td style="text-align:center;">Landscape</td>
                                 </tr>
                                 <tr>
@@ -1986,14 +2907,14 @@
                             <thead>
                                 <tr>
                                     <th width="5%">No</th>
-                                    <th width="6%">Kunci</th>
+                                    <th width="8%">Kunci</th>
                                     <th width="6%">Bobot</th>
-                                    <th width="8%">Benar</th>
+                                    <th width="9%">Capaian</th>
                                     <th width="12%">Kesukaran (P)</th>
                                     <th width="13%">Daya Beda (DP)</th>
                                     <th width="12%">Validitas (r)</th>
-                                    <th width="21%">Sebaran Opsi</th>
-                                    <th width="17%">Rekomendasi</th>
+                                    <th width="19%">Sebaran Opsi / Skor</th>
+                                    <th width="16%">Rekomendasi</th>
                                 </tr>
                             </thead>
                             <tbody>${part1Rows}</tbody>
@@ -2001,23 +2922,8 @@
 
                         <br clear="all" style="page-break-before:always" />
 
-                        <h1 class="sec-title">BAGIAN 2: ANALISIS EFEKTIVITAS PENGECOH (DISTRAKTOR)</h1>
-                        <p style="font-size:9.5pt;">Kriteria: Opsi pengecoh (selain kunci) dinyatakan efektif apabila dipilih oleh <b>minimal 5%</b> peserta tes.</p>
-                        <table class="grid">
-                            <thead>
-                                <tr>
-                                    <th width="6%">No</th>
-                                    <th width="7%">Kunci</th>
-                                    <th width="13%">Opsi A</th>
-                                    <th width="13%">Opsi B</th>
-                                    <th width="13%">Opsi C</th>
-                                    <th width="13%">Opsi D</th>
-                                    <th width="13%">Opsi E</th>
-                                    <th width="22%">Status Pengecoh</th>
-                                </tr>
-                            </thead>
-                            <tbody>${part2Rows}</tbody>
-                        </table>
+                        <h1 class="sec-title">BAGIAN 2: ANALISIS EFEKTIVITAS PENGECOH PG &amp; SEBARAN SKOR URAIAN</h1>
+                        ${part2SectionHtml}
 
                         <br clear="all" style="page-break-before:always" />
 
@@ -2029,7 +2935,7 @@
                                     <th width="8%">Peringkat</th>
                                     <th width="32%">Nama Peserta Didik</th>
                                     <th width="18%">Kelompok Analisis</th>
-                                    <th width="11%">Jml Benar</th>
+                                    <th width="11%">Butir Tuntas</th>
                                     <th width="9%">Skor</th>
                                     <th width="10%">Nilai Akhir</th>
                                     <th width="12%">Status KKM</th>
@@ -2042,7 +2948,7 @@
                     <br clear="all" style="mso-break-type:section-break" />
 
                     <div class="SectionLandscape">
-                        <h1 class="sec-title">BAGIAN 4: MATRIKS TABULASI JAWABAN PESERTA DIDIK &amp; KUNCI JAWABAN (1 TABEL UTUH)</h1>
+                        <h1 class="sec-title">BAGIAN 4: MATRIKS TABULASI JAWABAN, SKOR PER JENIS SOAL &amp; KETERANGAN RUBRIK</h1>
                         ${part4UnifiedTable}
                     </div>
 
@@ -2051,7 +2957,7 @@
                     <div class="SectionPortrait">
                         <h1 class="sec-title">BAGIAN 5: RUMUS &amp; RINCIAN LANGKAH PERHITUNGAN PER BUTIR</h1>
                         <div class="formula">
-                            <b>1. Tingkat Kesukaran (<i>P</i>):</b> <i>P</i> = <i>B</i> / <i>JS</i> &nbsp;|&nbsp;
+                            <b>1. Tingkat Kesukaran (<i>P</i>):</b> <i>P</i> = <i>B</i> / <i>JS</i> (Esai: &mu;/<i>W</i>) &nbsp;|&nbsp;
                             <b>2. Daya Pembeda (<i>DP</i>):</b> <i>DP</i> = (<i>B</i><sub>A</sub>/<i>J</i><sub>A</sub>) &minus; (<i>B</i><sub>B</sub>/<i>J</i><sub>B</sub>) &nbsp;|&nbsp;
                             <b>3. Validitas (<i>r</i><sub>xy</sub>):</b> <i>r</i><sub>xy</sub> = &Sigma;(<i>dx</i>&middot;<i>dy</i>) / &radic;(&Sigma;<i>dx</i><sup>2</sup>&middot;&Sigma;<i>dy</i><sup>2</sup>) (<i>r</i><sub>tabel</sub> = ${analysis.rTable})<br/>
                             <b>4. Reliabilitas Alpha (<i>r</i><sub>11</sub>):</b> <i>r</i><sub>11</sub> = [${analysis.Q}/${Math.max(1, analysis.Q - 1)}] &times; [1 &minus; (${analysis.sumItemVariances.toFixed(4)}/${analysis.totalVariance.toFixed(4)})] = <b>${analysis.reliabilityAlpha.toFixed(4)}</b> (${analysis.relLabel})
@@ -2064,7 +2970,7 @@
                                     <th width="21%">Langkah 2: Daya Beda (DP)</th>
                                     <th width="21%">Langkah 3: Validitas (r)</th>
                                     <th width="13%">Langkah 4: Varians (&sigma;<sub>b</sub><sup>2</sup>)</th>
-                                    <th width="19%">Langkah 5: Pengecoh</th>
+                                    <th width="19%">Langkah 5: Pengecoh / Skor</th>
                                 </tr>
                             </thead>
                             <tbody>${part5Rows}</tbody>
@@ -2077,10 +2983,9 @@
             const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
             const safeName = sub.name.replace(/[^a-zA-Z0-9_-]/g, '_');
             triggerBlobDownload(blob, `Laporan_Lengkap_5_Bagian_${safeName}.doc`);
-            showToast('Laporan Word (.doc) lengkap dengan tabulasi 1 tabel utuh berhasil diunduh!');
+            showToast('Laporan Word (.doc) dengan tabel pengecoh PG & sebaran esai terpisah berhasil diunduh!');
         }
 
-        // Pulihkan otomatis data analisis terakhir yang tersimpan secara offline
         window.addEventListener('DOMContentLoaded', restoreStateOffline);
     </script>
 </body>
